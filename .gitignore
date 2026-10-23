@@ -20,3 +20,19 @@ __pycache__/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Raw hospital datasets
+data/raw/*.csv
+data/raw/*.json
+
+# Generated patient-level datasets
+outputs/*.csv
+
+# Allow selected documentation and summary outputs
+!outputs/feature_dictionary.csv
+!outputs/transformation_decisions.csv
+!outputs/skewness_comparison.csv
+!outputs/stage3_onehot_encoding_summary.csv
+
+# Temporary Git file listing
+untracked_files.txt

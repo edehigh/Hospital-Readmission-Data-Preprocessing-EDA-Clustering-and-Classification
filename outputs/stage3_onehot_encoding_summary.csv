@@ -1,0 +1,12 @@
+Category,Count,Reference_Level,Rare_Threshold
+Missing,6633,MC,0.01
+MC,5354,MC,0.01
+BC,2115,MC,0.01
+HM,1709,MC,0.01
+MD,1486,MC,0.01
+SP,944,MC,0.01
+CP,774,MC,0.01
+UN,341,MC,0.01
+OG,289,MC,0.01
+Other_Rare,260,MC,0.01
+MEDICARE,235,MC,0.01

@@ -1,0 +1,9 @@
+Variable,Original,Log1p,Square_Root,Cube_Root
+mean_glucose,0.8754,-0.0286,0.42,0.2697
+bmi,0.0887,-0.4211,-0.1743,-0.2625
+prior_admission_count,2.2317,0.908,0.73,0.4611
+days_since_last_discharge,1.3652,-0.4225,0.6368,0.3301
+medications_per_day,1.9504,0.6434,1.1043,0.8291
+procedures_per_day,3.138,1.4901,0.6616,-0.0895
+num_lab_procedures_imputed,13.3796,1.1022,4.8727,3.095
+time_in_hospital_clean,2.1365,0.2594,0.8905,0.5373

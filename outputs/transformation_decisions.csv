@@ -1,0 +1,19 @@
+variable,transformation,skewness_before,skewness_after,reason
+mean_glucose,Log1p,0.8754229274458839,-0.0286011330869252,Log1p reduces moderate right skewness.
+bmi,No transformation,0.0886900393279342,0.0886900393279342,Already approximately symmetric; no transformation needed.
+prior_admission_count,Cube root,2.2317464236847044,0.4610749713933607,Cube root reduces skewness while preserving zeros.
+days_since_last_discharge,Cube root,1.3651957815345663,0.3300896200921879,Cube root reduces right skewness; structural missingness is preserved.
+medications_per_day,Log1p,1.9503814408309568,0.6433557233099861,Log1p compresses high medication rates.
+procedures_per_day,Cube root,3.137991667187255,-0.0894922925419065,Cube root reduces strong right skewness and accommodates zeros.
+num_lab_procedures_imputed,Log1p,13.37958049877916,1.1022489435853384,Log1p reduces extreme right skewness.
+time_in_hospital_clean,Log1p,2.136456484064209,0.2594189814371447,Log1p reduces skewness in hospital stay duration.
+Eight numerical features,"Min-max, z-score and robust scaling compared",,,"Compared feature contributions to Euclidean distances using 2,000 randomly selected row pairs. Z-score scaling produced the most balanced contributions. Scaled columns were not added to the final dataset."
+payer_code_clean,Manual one-hot encoding with rare-category grouping,,,Categories occurring in fewer than 1% of records were grouped as Other_Rare. MC was used as the reference category. Encoding was evaluated separately and not merged into the final transformed dataset.
+diag_1_clean,Frequency encoding,,,Compared a frequency-based representation of primary diagnosis categories with target-mean encoding. Encoding results were saved separately.
+diag_1_clean,Smoothed target-mean encoding (experimental),,,Used smoothing parameter m=20 and the readmission target. Full-data encoding may leak target information; no held-out train/test evaluation was performed. Excluded from the final transformed dataset.
+prescriptions.drug_name,Dictionary normalization and provisional fuzzy matching,,,"Standardized brand names, strengths, formulations and spelling variations. Retained 1,351 unresolved prescription entries without assigning uncertain drug classes."
+normalized_generic,Therapeutic-class mapping and count/multi-hot encoding,,,"Mapped 30 recognized generic medications to 24 therapeutic classes. Created count and multi-hot representations, then retained only the 24 drug-class count features in the final dataset because counts preserve prescription frequency and can be converted to binary indicators when needed."
+allergies,Multi-valued normalization and multi-hot encoding,,,"Standardized allergy labels, split multi-valued entries, removed duplicates, and distinguished NKDA from missing allergy information."
+discharge_notes,Post-discharge addendum removal,,,"Removed emergency-department return addenda from 137 notes, including their post-discharge timing. Verified zero remaining identified addenda. Original notes and leakage indicators were excluded from predictive features."
+admission_id,Identifier format standardization,,,Removed optional ADM- prefixes to align medication and allergy records with master admission IDs.
+Medication and allergy source availability,Missingness indicators and left join,,,"Preserved all 20,140 admissions. Marked 768 admissions without source records as unavailable rather than assigning zero medication or allergy counts."
