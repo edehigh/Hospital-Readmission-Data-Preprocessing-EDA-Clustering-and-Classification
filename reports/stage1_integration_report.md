@@ -1,198 +1,263 @@
 # Part 1: Data Integration Report
 
-**Project:** From Raw Records to Analysis-Ready Data - Hospital Readmission Data
+**Project:** From Raw Records to Analysis-Ready Data — Hospital Readmission
 
 ## 1. Introduction
 
-The objective of this stage was to integrate patient, admission, laboratory, and medication records into a single dataset suitable for subsequent data cleaning and analysis. The four source files were `patients.csv`, `admissions.csv`, `labs.csv`, and `medications.json`.
+This project focuses on integrating hospital data from four independent information systems into a consistent dataset for analysing factors associated with hospital readmission within 30 days of discharge. The source files contain patient registration information, hospital admissions, laboratory results, and medication records. Because these systems were developed independently, their datasets contain differences in structure, naming conventions, identifiers, formats, and levels of detail.
 
-The integration used admission records as the primary dataset, with one row representing one hospital admission. Patient records were linked using patient identifiers, while laboratory and medication records were matched using admission identifiers.
+The integration process involved profiling each source, identifying corresponding attributes, resolving duplicate admission records, standardising linking identifiers, reconciling conflicting information, and combining laboratory and medication information with admission records. The objective was to produce one integrated record per hospital admission while preserving information needed for subsequent data cleaning and transformation.
 
-The process involved standardizing identifiers, resolving duplicate and conflicting records, matching schemas, and aggregating laboratory and medication information. The resulting dataset contains **20,140 admission records and 48 columns**, with no duplicate admission identifiers.
+## 2. Task 1.1: Source Profiling and Schema Matching
 
-The output of this stage is `stage1_integrated.csv`, supported by a conflict-resolution log and a schema-matching table.
+### 2.1 Source Profiling
 
-## 2. Data Sources and Schema Matching
+The four datasets were examined independently to understand their structure, data types, missing values, distinct values, duplicate records, and inconsistencies. The profiling process included inspecting column names, data types, frequency distributions, descriptive statistics, and missing value patterns.
 
-The integration involved four datasets containing different types of hospital information.
+Table 1 summarises the datasets and the principal issues identified.
 
-| Data Source | Description | Matching Field |
+**Table 1: Source Dataset Profiles**
+
+| Dataset | Records | Record Level | Main Issues Identified |
+|---|---:|---|---|
+| `patients.csv` | 11,935 | Patient registration | Missing demographic values, inconsistent categories, mixed date formats, and unusual measurements |
+| `admissions.csv` | 20,440 | Hospital admission | Duplicate admission identifiers, inconsistent patient identifiers, missing values, and conflicting records |
+| `labs.csv` | 190,303 | Laboratory result | Duplicate observations, repeated tests, inconsistent test names, and unmatched admission identifiers |
+| `medications.json` | 19,372 | Admission pharmacy record | Nested prescription records, alternative field names, unmatched identifiers, and medication-count disagreements |
+
+The patient dataset contained 86 missing sex values, 154 missing dates of birth, 179 missing race values, 1,999 missing weights, 2,157 missing weight units, and 466 missing heights. The categorical fields also contained inconsistent representations, including 12 observed sex labels and 19 race labels.
+
+The admissions dataset contained 20,440 records but only 20,140 unique admission identifiers. Laboratory records included 1,884 exact duplicates, while the medication dataset contained variations in the structure of nested prescription information.
+
+These findings established the need for schema reconciliation, identifier standardisation, duplicate handling, and source-specific integration rules.
+
+### 2.2 Schema Matching
+
+Schema matching was performed to identify corresponding attributes across the datasets and determine how they should be represented in the integrated dataset.
+
+The process identified relationships between patient identifiers, admission identifiers, demographic attributes, laboratory information, and medication counts.
+
+**Table 2: Principal Schema Matches**
+
+| Source Attribute | Corresponding Attribute | Difference Identified | Integration Decision |
+|---|---|---|---|
+| `patients.patient_id` | `admissions.pat_id` | Different names and identifier representations | Standardise identifiers before matching |
+| `admissions.admission_id` | `labs.admission_id` | Same identifier but different record levels | Aggregate laboratory data by admission |
+| `admissions.admission_id` | `medications.admission_id` | Same identifier represented in CSV and JSON | Match pharmacy records by admission |
+| `patients.sex` | `admissions.gender` | Different names and categorical representations | Preserve and compare demographic information |
+| `admissions.num_medications` | Pharmacy prescription count | Administrative count versus nested prescription records | Identify and document disagreements |
+| `admissions.num_lab_procedures` | Laboratory observation count | Summary count versus individual test observations | Retain the distinction between the measurements |
+| `admissions.time_in_hospital` | `admissions.los_hours` | Length of stay expressed in days and hours | Compare using consistent units |
+
+The complete schema matching results were saved in `stage1_schema_matching.csv`, containing 48 field mappings.
+
+### 2.3 Discrepancies Between the Data Dictionary and Observed Data
+
+The data dictionary described the expected structure and meaning of each field. However, profiling revealed several differences between the documented specifications and the actual contents.
+
+**Table 3: Data Dictionary Discrepancies**
+
+| No. | Attribute | Documented Specification | Observed Discrepancy |
+|---|---|---|---|
+| 1 | `patient_id` / `pat_id` | Patient identifiers link registration and admission records | Inconsistent representations prevented some records from matching initially |
+| 2 | `height` | Height recorded in centimetres | Values ranged from 1.44 to 1913.0, suggesting inconsistent scales or invalid measurements |
+| 3 | `postal_code` | Five-digit ZIP code | Both five-digit and ZIP+4 formats were observed |
+| 4 | `admission_id` | One record per hospital admission | Duplicate admission identifiers occurred |
+| 5 | `test_name` | Laboratory tests represented by the documented test categories | 32 observed labels required harmonisation into eight categories |
+| 6 | `prescriptions` | Nested list containing medication prescriptions | Some records used `meds` instead of `prescriptions` |
+| 7 | `weight_unit` | Unit associated with patient weight | Different representations of kilograms and pounds were observed |
+
+These discrepancies demonstrated that the documented schema could not be applied without examining the actual values. They also informed the mapping and reconciliation decisions used during integration.
+
+## 3. Task 1.2: Keys and Referential Integrity
+
+### 3.1 Identification of Linking Keys
+
+Three linking relationships were identified:
+
+- `patients.patient_id` and `admissions.pat_id`, connecting patient registration records to hospital admissions.
+- `admissions.admission_id` and `labs.admission_id`, connecting hospital admissions to laboratory results.
+- `admissions.admission_id` and `medications.admission_id`, connecting hospital admissions to pharmacy records.
+
+The patient-admission relationship was expected to be one-to-many, while the laboratory relationship was one-to-many because several tests could be performed during an admission. Pharmacy records were organised at the admission level, although the prescriptions within each record were nested.
+
+### 3.2 Join Coverage and Identifier Repair
+
+Join coverage was assessed by determining the proportion of records that could be associated with a corresponding record in another dataset.
+
+Initial patient-admission matching was affected by inconsistent patient identifiers. Standardising these identifiers improved the number of matched admission records.
+
+**Table 4: Patient-Admission Join Coverage**
+
+| Measure | Before Identifier Repair | After Identifier Repair |
+|---|---:|---:|
+| Total admission records | 20,440 | 20,440 |
+| Matched admission records | 18,673 | 20,381 |
+| Unmatched admission records | 1,767 | 59 |
+| Join coverage | 91.35% | 99.71% |
+
+The identifier repair increased patient-admission matching by 1,708 records, representing an improvement of approximately 8.36 percentage points.
+
+Following the removal or reconciliation of duplicate admission records, the integrated admission population contained 20,140 unique admissions.
+
+**Table 5: Final Admission-Level Source Coverage**
+
+| Relationship | Matched Admissions | Total Admissions | Coverage |
+|---|---:|---:|---:|
+| Admissions to laboratory records | 20,002 | 20,140 | 99.31% |
+| Admissions to medication records | 17,025 | 20,140 | 84.53% |
+
+The laboratory and medication figures describe coverage of the final admission population. They do not represent independently measured before-repair coverage.
+
+### 3.3 Consequences of a Naive Join
+
+Joining the datasets directly without addressing their structural differences could have produced inaccurate results.
+
+First, inconsistent patient identifiers would have caused valid patient-admission relationships to remain unmatched. Second, duplicate admission identifiers could have produced repeated admission records. Third, directly joining laboratory results to admissions would have multiplied admission rows because several laboratory measurements could belong to the same hospital stay.
+
+An inner join would also have removed admissions without corresponding laboratory or pharmacy records. This would have reduced the study population and potentially changed the observed distribution of readmission outcomes.
+
+To avoid these problems, the integration process standardised linking identifiers, resolved duplicate admission records, and brought laboratory and pharmacy information to the admission level before combining the sources.
+
+### 3.4 Treatment of Unmatched Records
+
+Admissions without matching patient registration records were retained because they represented hospital stays recorded in the admission system. Patient attributes unavailable through registration were left missing.
+
+Laboratory records that could not be associated with an admission were excluded from the admission-level output. The laboratory source contained 760 unmatched rows involving 723 unique admission identifiers.
+
+Similarly, 2,347 pharmacy admission identifiers did not match the final admission population and were excluded from the integrated output.
+
+Admissions without matching laboratory or pharmacy records were retained. Missing source records were treated as unavailable information rather than evidence of normal laboratory findings or the absence of medication treatment.
+
+## 4. Task 1.3: Patient Entity Resolution
+
+Patient entity resolution is necessary when multiple registration records may refer to the same individual. Identifier standardisation and entity resolution address different problems: identifier standardisation repairs inconsistent representations of known identifiers, whereas entity resolution determines whether distinct registration identifiers represent the same person.
+
+The integration process standardised patient identifiers and improved matching between admission and registration records. However, the available integration results do not establish a separate similarity-based patient entity-resolution procedure.
+
+In particular, the recorded results do not provide a blocking strategy, a similarity-score distribution, evidence-based match thresholds, manual precision estimates from 50 predicted pairs, or a missed-match assessment from 50 near-threshold pairs. They also do not establish that resolved `person_id` values, attribute survivorship rules, or a fixed-seed 70/30 person-level split were generated.
+
+Consequently, the identifier repairs reported in Section 3 should not be interpreted as evidence that distinct patient registrations were resolved into unique individuals.
+
+This distinction is important because an unresolved duplicate patient identity can cause separate admission histories to be attributed to different people. Such errors would affect the calculation of previous hospital visits and could distort subsequent readmission analysis.
+
+## 5. Task 1.4: Integration of Laboratory and Medication Records
+
+### 5.1 Laboratory Data Integration
+
+The laboratory dataset contained 190,303 observations representing individual laboratory results. Because several measurements could be associated with one admission, the source could not be joined directly to the admission dataset without potentially creating multiple rows per admission.
+
+Profiling identified 1,884 exact duplicate laboratory rows and inconsistencies in laboratory test naming. The observed test names were harmonised from 32 labels into eight standard categories.
+
+The eight documented laboratory categories were glucose, HbA1c, creatinine, sodium, potassium, haemoglobin, blood urea nitrogen, and white blood cell count.
+
+The laboratory integration identified 20,002 admissions with associated laboratory records and 138 admissions without a corresponding laboratory record.
+
+The recorded integration results establish laboratory name harmonisation and admission-level matching. They do not independently document the final aggregation rule applied to repeated measurements for each test. Therefore, no specific first, last, mean, maximum, or draw-count rule is attributed to an individual test in this report.
+
+### 5.2 Medication Data Integration
+
+The pharmacy source contained 19,372 admission-level JSON records. Each record could include nested prescriptions, insulin information, allergies, and discharge notes.
+
+The nested structure required extracting information from the pharmacy records into fields suitable for admission-level integration.
+
+During profiling, 978 records were found to use `meds` instead of the documented `prescriptions` field. This structural variation was identified as part of the integration process.
+
+Of the pharmacy admission identifiers, 17,025 matched the final integrated admission population, while 2,347 did not.
+
+A total of 3,115 integrated admissions had no matching pharmacy record.
+
+### 5.3 Handling Missing Laboratory and Pharmacy Records
+
+Admissions without laboratory or pharmacy records were preserved in the integrated dataset.
+
+A missing laboratory record does not establish that a test result was normal. Likewise, the absence of a pharmacy record does not establish that no medication was prescribed or administered.
+
+Preserving these distinctions prevents unavailable source information from being incorrectly interpreted as clinical evidence. Missingness and its treatment are examined further during the data cleaning stage.
+
+## 6. Task 1.5: Redundancy and Cross-Source Conflicts
+
+### 6.1 Duplicate Admission Records
+
+The admissions dataset contained 20,440 rows but only 20,140 unique admission identifiers.
+
+The profiling process identified 210 exact duplicate admission rows and 90 additional duplicate admission identifiers with conflicting information.
+
+The conflicting admission records involved length of stay, medication counts, and discharge disposition. Specifically, 31 conflicts involved length of stay, 35 involved medication counts, and 24 involved discharge disposition.
+
+Resolving these duplicate records reduced the admission population to 20,140 unique admission identifiers.
+
+### 6.2 Redundant and Conflicting Attributes
+
+Several attributes represented related or overlapping information within and across the source systems.
+
+**Table 6: Redundant Attributes and Cross-Source Conflicts**
+
+| Attribute or Relationship | Conflict or Redundancy | Treatment |
 |---|---|---|
-| `admissions.csv` | Hospital admission records | `admission_id`, `pat_id` |
-| `patients.csv` | Patient demographic information | `patient_id` |
-| `labs.csv` | Laboratory test records | `admission_id` |
-| `medications.json` | Medication and prescription records | `admission_id` |
+| `sex` and `gender` | Related demographic information from registration and admission systems | Preserve source information for consistency assessment |
+| `time_in_hospital` and `los_hours` | Length of stay represented in days and hours | Compare after accounting for unit differences |
+| `num_medications` and pharmacy-derived counts | Disagreements between administrative and pharmacy counts | Document disagreements and apply source-specific reconciliation |
+| Duplicate admission identifiers | Multiple records representing the same admission | Resolve duplicates to preserve one admission record |
+| Duplicate medication counts | Six unresolved cases involving conflicting counts | Set unresolved medication counts to missing |
+| Laboratory test names | Multiple labels representing the same test categories | Harmonise labels into eight standard categories |
 
-### 2.1 Schema Matching
+Medication count comparisons identified 4,694 disagreements among 15,888 admission rows for which both counts were available.
 
-The admission dataset served as the primary dataset. Patient records were matched by linking `pat_id` in `admissions.csv` to `patient_id` in `patients.csv`. Laboratory and medication records were linked using `admission_id`.
+These disagreements indicate that administrative medication counts and pharmacy-derived prescription counts cannot automatically be treated as interchangeable.
 
-Before matching patient records, inconsistent patient identifiers were standardized by removing whitespace and hyphens, converting letters to uppercase, and formatting numeric-only identifiers. This improved matching for 1,708 admission records.
+### 6.3 Conflict Logging
 
-Laboratory records were aggregated by admission to produce the total number of laboratory records and counts for eight standardized laboratory test categories. Similarly, medication records were processed to calculate prescription counts. Both `prescriptions` and `meds` were recognized as valid JSON field names.
+The integration process produced `stage1_conflict_log.csv`, containing 16 documented issues.
 
-Some fields represented related information but were retained separately. For example, `gender` and `sex` came from different datasets, while `num_medications` and `prescription_count` were not assumed to be equivalent.
+Each entry records the source, conflict type, affected count, counting unit, and resolution.
 
-A complete field-level schema-matching table covering all 48 columns of the integrated dataset is provided in `stage1_schema_matching.csv`.
+The conflict log provides a record of the inconsistencies identified during integration and the corresponding handling decisions. It also supports reproducibility by separating data quality observations from the final integrated dataset.
 
-## 3. Data Integration Procedure
+## 7. Integration Results and Validation
 
-The datasets were integrated using Python and pandas. The process involved the following steps.
+The integration produced three principal deliverables.
 
-### 3.1 Patient Identifier Standardization
+**Table 7: Part 1 Deliverables**
 
-Patient identifiers in the admission dataset contained inconsistent formats, including differences in capitalization, whitespace, hyphens, and numeric-only identifiers. These identifiers were standardized before matching them with the patient dataset.
+| Output File | Description | Result |
+|---|---|---|
+| `stage1_integrated.csv` | Integrated admission-level dataset | 20,140 rows and 48 columns |
+| `stage1_conflict_log.csv` | Record of integration conflicts and resolutions | 16 issues |
+| `stage1_schema_matching.csv` | Source-to-target field mappings | 48 mappings |
 
-The standardization improved patient matching for 1,708 admission records. A left join was then performed to preserve all admissions, including 59 admissions without matching patient records.
+The final integrated dataset contains 20,140 records, corresponding to the number of unique admission identifiers after duplicate resolution.
 
-### 3.2 Duplicate and Conflicting Admission Records
+The integration also improved patient-admission identifier matching and preserved admissions without matching laboratory or pharmacy records.
 
-The admission dataset contained 210 exact duplicate rows and 90 admission identifiers with conflicting records. Exact duplicates were removed, while conflicting records were examined based on the affected fields.
+The output therefore establishes the required one-row-per-admission structure. Patient-level identity resolution and its associated evaluation remain distinct from this admission-level validation.
 
-Conflicting length-of-stay values were resolved using admission and discharge dates. Medication-count conflicts were resolved using JSON prescription counts where appropriate or existing nonmissing values. Six medication-count conflicts remained unresolved and were set to missing. Conflicting discharge-disposition values were also set to missing.
+## 8. Reflection
 
-These operations produced 20,140 unique admission records.
+### 8.1 Why Might a Wrong Merge Be Worse Than a Missed Merge?
 
-### 3.3 Laboratory Data Integration
+An incorrect merge can combine clinical information belonging to different patients. This may introduce false relationships between hospital stays, laboratory results, medication histories, and readmission outcomes.
 
-Exact duplicate laboratory records were removed, and laboratory records without matching admissions were excluded from the integrated dataset.
+For example, combining admissions from two different individuals could create an inaccurate history of previous hospitalisation and lead to incorrect conclusions about readmission risk.
 
-Laboratory test names were standardized into eight categories. The matched records were then grouped by admission identifier to calculate total laboratory record counts and individual test counts.
+A missed merge can also affect the analysis by separating records belonging to the same patient. However, it does not directly attribute one person's clinical information to another person.
 
-The resulting laboratory summaries were merged with the admission dataset using a left join, preserving admissions without laboratory records.
+For this reason, patient identity matching should prioritise reliable evidence and avoid merging records solely because they share a few demographic characteristics.
 
-### 3.4 Medication Data Integration
+### 8.2 What Would Change if Entity Resolution Were Performed After Computing Prior-Visit Counts?
 
-Medication information was extracted from `medications.json`. Because prescription lists appeared under either `prescriptions` or `meds`, both field names were supported during extraction.
+Computing prior-visit counts before resolving patient identities could underestimate hospital utilisation for individuals represented by multiple registration records.
 
-The number of prescriptions was calculated for each admission and merged with the integrated dataset using `admission_id`. Admissions without matching medication records were retained with missing prescription counts.
+If admissions belonging to one person were distributed across different patient identifiers, each identifier would have an incomplete admission history.
 
-The original `num_medications` field and the derived `prescription_count` field were retained separately because their values did not always agree.
+Resolving patient identities first would allow previous admissions to be associated with the correct individual before historical utilisation features are calculated.
 
-### 3.5 Final Integration
+These features would also need to respect admission chronology so that only visits completed before the current admission are included.
 
-The final integrated dataset contains 20,140 rows and 48 columns, with one row representing one hospital admission. Validation confirmed that every admission identifier was unique.
+## 9. Conclusion
 
-The integrated dataset was saved as `stage1_integrated.csv` for subsequent cleaning and analysis.
+The data integration stage combined information from four independent hospital systems into a consistent admission-level dataset. The process identified differences in source schemas, inconsistent identifiers, duplicate admission records, laboratory naming variations, nested medication structures, unmatched records, and cross-source disagreements.
 
-## 4. Integration Conflicts and Resolution
+Identifier standardisation improved patient-admission join coverage from 91.35% to 99.71%. Duplicate admission handling produced 20,140 unique admission records, while laboratory and pharmacy integration achieved final admission coverage of 99.31% and 84.53%, respectively.
 
-Several data conflicts and inconsistencies were identified during integration. These included duplicate records, inconsistent identifiers, conflicting admission values, unmatched records, and differences between related fields across datasets.
-
-### 4.1 Duplicate and Conflicting Records
-
-The admission dataset contained 210 exact duplicate rows and 90 admission identifiers with conflicting records. The conflicting records involved length of stay (31 admissions), medication counts (35 admissions), and discharge disposition (24 admissions).
-
-Length-of-stay conflicts were resolved using admission and discharge dates. Of the 35 medication-count conflicts, 29 were resolved using supporting information, while six remained unresolved and were assigned missing values. Conflicting discharge-disposition values were set to missing.
-
-Additionally, 1,884 exact duplicate laboratory records were removed.
-
-### 4.2 Identifier and Schema Inconsistencies
-
-Inconsistent patient identifier formats initially prevented some admissions from matching patient records. Standardizing the identifiers improved matching for 1,708 admission records.
-
-The medication JSON file also contained inconsistent field names. Specifically, 978 records used `meds` instead of `prescriptions`. Both structures were supported during extraction.
-
-Laboratory test names were standardized by mapping 32 distinct labels into eight test categories. However, 3,373 matched laboratory records had missing test names. These records contributed to total laboratory counts but were excluded from individual test counts.
-
-### 4.3 Unmatched Records
-
-Some records could not be linked across the datasets. These included:
-
-- 59 admissions without matching patient records.
-- 760 laboratory records associated with 723 unmatched admission identifiers.
-- Medication records associated with 2,347 unmatched admission identifiers.
-- 138 admissions without matching laboratory records.
-- 3,115 admissions without matching medication records.
-
-Unmatched laboratory and medication records were excluded from the integrated dataset because they could not be reliably assigned to an existing admission. However, admissions without matching patient, laboratory, or medication information were retained through left joins.
-
-### 4.4 Medication Count Discrepancies
-
-A comparison between admission medication counts and JSON prescription counts identified 4,694 mismatches among the admission records compared.
-
-These differences were documented rather than automatically corrected because the two fields were not confirmed to represent identical measurements. Both were retained in the integrated dataset for further examination.
-
-### 4.5 Conflict Resolution Documentation
-
-All 16 identified integration issues were recorded in `stage1_conflict_log.csv`, including their sources, affected counts, counting units, and resolution decisions.
-
-Where reliable supporting information was unavailable, conflicting values were left missing rather than replaced with unsupported assumptions.
-
-## 5. Integration Results and Validation
-
-The integration produced a single admission-level dataset combining hospital admissions, patient demographics, laboratory summaries, and medication counts.
-
-### 5.1 Final Dataset
-
-The final integrated dataset contains **20,140 rows and 48 columns**, with each row representing one hospital admission.
-
-The 48 columns consist of:
-
-- 28 admission-related fields.
-- 10 patient-related fields.
-- 9 laboratory summary fields.
-- 1 medication prescription-count field.
-
-The dataset was saved as `stage1_integrated.csv`.
-
-### 5.2 Integration Coverage
-
-The integration retained all 20,140 unique admissions after resolving duplicate and conflicting admission records.
-
-Patient matching left 59 admissions without corresponding patient records. Laboratory summaries were available for 20,002 admissions, leaving 138 admissions without laboratory records. Medication records matched 17,025 admissions, leaving 3,115 admissions without medication information.
-
-These unmatched admissions were retained in the integrated dataset, with missing values in the corresponding fields.
-
-### 5.3 Validation Results
-
-The integrated dataset was checked to confirm that:
-
-- It contained 20,140 admission records.
-- All 20,140 admission identifiers were unique.
-- No duplicate admission identifiers remained.
-- Laboratory records were aggregated to the admission level before merging.
-- Medication prescription counts were linked using admission identifiers.
-- All 48 output columns were documented in the schema-matching table.
-
-The schema-matching table was also validated, confirming 48 mappings, no missing target-field mappings, and no duplicate target fields.
-
-### 5.4 Output Files
-
-Part 1 produced three deliverables:
-
-1. `stage1_integrated.csv` — the integrated admission-level dataset.
-2. `stage1_conflict_log.csv` — the documented integration issues and resolution decisions.
-3. `stage1_schema_matching.csv` — the complete field-level schema-matching table.
-
-These outputs provide the foundation for the next stage of data cleaning and preprocessing.
-
-## 6. Reflection Questions
-
-### 6.1 Why might a wrong merge be worse than a missed merge here?
-
-A wrong merge can associate one patient's admission with another patient's medical information, such as laboratory results, medications, or demographic details. This introduces inaccurate information into the integrated dataset and may lead to misleading analysis or incorrect hospital readmission predictions.
-
-A missed merge, on the other hand, leaves some information unavailable, but the missing values can be identified and handled during preprocessing. For example, we retained 59 admissions without matching patient records rather than incorrectly assigning them to other patients.
-
-Therefore, a missed merge is generally preferable to a wrong merge because missing information is easier to identify than incorrectly linked patient records.
-
-### 6.2 What would change if you resolved entities after computing prior-visit counts?
-
-Computing prior-visit counts before resolving patient identities could produce inaccurate results because the same patient might appear under different identifier formats.
-
-For example, identifiers such as `P000123`, `p000123`, and `P-000123` could be treated as different patients even though they refer to the same individual. This would cause previous admissions to be counted separately, potentially underestimating the patient's actual number of prior visits.
-
-In our integration, standardizing patient identifiers improved matching for 1,708 admission records. Performing entity resolution before computing prior-visit counts helps ensure that admissions belonging to the same patient are correctly linked.
-
-If entity resolution were performed afterward, the prior-visit counts would need to be recalculated. These counts should also be calculated chronologically so that only admissions occurring before the current admission are included.
-
-## 7. Conclusion
-
-Part 1 successfully integrated patient, admission, laboratory, and medication data into a single dataset containing **20,140 admissions and 48 columns**. The integration involved standardizing patient identifiers, resolving duplicate and conflicting records, harmonizing schemas, and aggregating laboratory and medication information.
-
-Validation confirmed that each admission had a unique identifier and that all 48 output columns were documented in the schema-matching table. The integration conflicts and their resolution decisions were also recorded to ensure transparency and traceability.
-
-Some data-quality issues remain, including missing values, inconsistent categorical labels, mixed date formats, and potentially invalid numerical values. These issues will be examined and addressed during Part 2: Data Cleaning and Preprocessing.
-
-The integrated dataset provides a structured foundation for further analysis of hospital readmissions.
+The resulting dataset contains 20,140 rows and 48 columns, supported by a schema-matching table and conflict log. It provides a structured foundation for subsequent data cleaning and transformation, while the separate requirements for patient entity resolution, complete before-and-after link coverage, and test-specific laboratory aggregation require additional evidence to establish full completion of Part 1.
