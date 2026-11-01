@@ -2,7 +2,7 @@
 
 ## Hospital Readmission Data Preprocessing
 
-This repository contains a hospital readmission data preprocessing project implemented using Python and Jupyter Notebook. The project processes hospital datasets through four sequential stages: data integration, data cleaning, data transformation, and data discretization.
+This repository contains a hospital readmission data preprocessing project implemented using Python and Jupyter Notebook. The project processes hospital datasets through five sequential stages: data integration, data cleaning, data transformation, data discretization, and data reduction.
 
 The notebooks generate processed datasets, validation records, summary reports, and visualizations.
 
@@ -25,9 +25,12 @@ Data_Assignment/
 │   ├── 01_data_integration.ipynb
 │   ├── 02_data_cleaning.ipynb
 │   ├── 03_data_transformation.ipynb
-│   └── 04_data_discretization.ipynb
+│   ├── 04_data_discretization.ipynb
+│   └── 05_data_reduction.ipynb
 │
 ├── outputs/
+│   ├── stage5_reduced.csv
+│   └── reduction_decisions.csv
 │
 ├── reports/
 │   └── figures/
@@ -39,7 +42,7 @@ Data_Assignment/
 └── .gitignore
 ```
 
-The `data/raw/` directory contains the original datasets. The `outputs/` directory stores processed datasets and supporting CSV files. The `reports/` directory stores stage-specific Markdown reports, while `reports/figures/` stores generated visualizations.
+The `data/raw/` directory contains the original datasets. The `outputs/` directory stores intermediate and final processed datasets, including `stage5_reduced.csv`, and supporting CSV files such as `reduction_decisions.csv`. The `reports/` directory stores stage-specific Markdown reports, while `reports/figures/` stores generated visualizations.
 
 ## 2. Requirements
 
@@ -198,6 +201,36 @@ Report:
 reports/stage4_discretization_report.md
 ```
 
+### Stage 5: Data Reduction
+
+**Notebook:** `notebooks/05_data_reduction.ipynb` *(confirm this filename matches the repository)*
+
+Uses **rule-based feature selection**, supported by statistical checks and domain knowledge, to retain one suitable representation of each variable. Stage 4 preserves alternative raw, transformed, binned, and hierarchical representations for comparison; Stage 5 removes unnecessary or problematic columns for the final dataset.
+
+The reduction decisions cover:
+
+- **Dates and quasi-identifiers:** remove dates already represented by derived features and high-cardinality postal codes.
+- **Redundant representations:** compare overlapping fields using agreement rates, correlations, and diagnosis/age hierarchies.
+- **Near-zero variance and audit fields:** remove selected low-information quality flags and check remaining features against a 98% dominant-value threshold.
+- **Leakage risk:** remove supervised bins whose boundaries were fitted using the target across the complete dataset.
+- **Target representation:** replace `readmitted_clean` with the binary `readmitted_30d` target.
+
+`admission_id` and `patient_id_clean` remain in the dataset as record and patient identifiers, **not predictive features**. The original Stage 4 dataset is left unchanged, and each removed column is documented with its reason, evidence, and retained alternative where applicable.
+
+**Principal output:**
+
+```text
+outputs/stage5_reduced.csv
+```
+
+**Decision log:**
+
+```text
+outputs/reduction_decisions.csv
+```
+
+**Result:** 20,140 admission records and **82 columns**, down from 106 columns after discretization. The code checks that admission IDs remain unique, the row count is unchanged, and no remaining feature violates its near-zero-variance or high-correlation screening thresholds.
+
 **Execution order is important.** Each subsequent stage uses results produced by an earlier stage. Execute all cells in each notebook sequentially before proceeding to the next notebook.
 
 ## 8. Generated Outputs
@@ -210,8 +243,9 @@ The project generates the following principal datasets:
 | Cleaning | `outputs/stage2_clean.csv` |
 | Transformation | `outputs/stage3_transformed.csv` |
 | Discretization | `outputs/stage4_discretized.csv` |
+| Reduction | `outputs/stage5_reduced.csv` |
 
-Additional files in `outputs/` include missingness reports, audit records, validation rules, feature dictionaries, transformation decisions, encoding summaries, and discretization comparisons.
+Additional files in `outputs/` include missingness reports, audit records, validation rules, feature dictionaries, transformation decisions, encoding summaries, and discretization comparisons, and the Stage 5 feature-removal decision log (`reduction_decisions.csv`).
 
 Stage-specific Markdown reports are stored in `reports/`.
 
@@ -228,7 +262,7 @@ Selected summary CSV files are permitted in Git, including:
 - `skewness_comparison.csv`
 - `stage3_onehot_encoding_summary.csv`
 
-The original datasets should not be committed to the repository.
+The original datasets should not be committed to the repository. The Stage 5 CSV outputs are generated locally; under the existing `.gitignore` pattern (`outputs/*.csv`), they are not committed by default. Review any files before publishing to ensure they contain no sensitive patient-level information.
 
 ## 10. Reproducing the Preprocessing Pipeline
 
@@ -240,10 +274,10 @@ To reproduce the project results:
 4. Create the required project directories.
 5. Place the original datasets in `data/raw/`.
 6. Open the project in Jupyter Notebook or Visual Studio Code.
-7. Execute the four preprocessing notebooks in numerical order.
+7. Execute the five preprocessing notebooks in numerical order.
 8. Examine the generated datasets in `outputs/`, the reports in `reports/`, and the visualizations in `reports/figures/`.
 
-The resulting files document the preprocessing operations and provide the processed hospital readmission dataset.
+The resulting files document the preprocessing operations and provide the final processed hospital readmission dataset in `outputs/stage5_reduced.csv` (**20,140 rows × 82 columns**).
 
 
 ## Data Privacy and Availability
@@ -252,4 +286,4 @@ The original hospital datasets are not included in this GitHub repository as a p
 
 The raw datasets are excluded from version control through the `.gitignore` configuration. Users wishing to reproduce the preprocessing pipeline must obtain the datasets from an authorized source and place them in the `data/raw/` directory using the filenames specified above.
 
-The repository provides the preprocessing notebooks, documentation, and selected summary outputs to demonstrate the methodology without distributing the original datasets.
+The repository provides the preprocessing notebooks, documentation, and selected summary outputs to demonstrate the methodology without distributing the original datasets. Generated patient-level outputs should also be reviewed before sharing or committing.
