@@ -4,7 +4,7 @@
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern,microtype}
 \usepackage{graphicx,booktabs,tabularx,array,longtable}
-\usepackage{float,placeins}
+\usepackage{float,placeins,needspace}
 \usepackage{amsmath}
 \usepackage{xcolor}
 \usepackage{hyperref}
@@ -16,7 +16,7 @@
 \setlength{\parindent}{0pt}
 \pagestyle{fancy}\fancyhf{}\fancyhead[L]{Hospital Readmissions: Exploratory Data Analysis}\fancyhead[R]{Part 2}\fancyfoot[C]{\thepage}
 \newcommand{\edafigure}[4]{%
-\begin{figure}[htbp]\centering
+\begin{figure}[H]\centering
 \IfFileExists{#1}{\includegraphics[width=#2\linewidth]{#1}}{\fbox{\parbox[c][2.1in][c]{.85\linewidth}{\centering Figure file not found: \texttt{\detokenize{#1}}\\Place the uploaded PNG beside this \texttt{.tex} file.}}}
 \caption{#3}\label{#4}\end{figure}\FloatBarrier}
 \newcommand{\card}[6]{%
@@ -31,7 +31,7 @@ Action & #6\\
 \title{\vspace{-1.1cm}\textbf{Exploratory Data Analysis of Hospital Readmissions}\\[5pt]\large Part 2: How Readmitted Patients Differ}
 \author{
     TME6014 - Data Analytics Assignment 2\\[6pt]
-    Akin Akinbobola (3784664) \\
+    Akinbobola Akin (3784664) \\
     Edehi Andrew Igue (3778767)
 }
 \date{November 2026}
@@ -78,10 +78,12 @@ Pharmacy-derived drug and allergy fields (structural: no pharmacy record) & 3.74
 \end{itemize}
 \end{enumerate}
 
+\clearpage
 \section{Task 2: Single Variables}
 \subsection{Numerical distributions}
-\edafigure{task2_numerical_distributions.png}{0.86}{Histograms with density curves and boxplots for six variables in original units. Age and medications are near-symmetric. Stay, prior admissions, glucose and laboratory procedures are right-skewed.}{fig:numericdist}
-\begin{table}[htbp]\centering\small
+Six variables were chosen to cover the brief: age, length of stay, prior admissions (prior visits), mean serum glucose (laboratory), medications during the stay (medication) and laboratory procedures. All are shown in original units. Figure~\ref{fig:numericdist} pairs each histogram and density curve with a boxplot, and Table~\ref{tab:skew} names each shape.\par\nopagebreak
+\edafigure{task2_numerical_distributions.png}{0.68}{Histograms with density curves and boxplots for six variables in original units. Age and medications are near-symmetric. Stay, prior admissions, glucose and laboratory procedures are right-skewed.}{fig:numericdist}
+\begin{table}[H]\centering\small
 \caption{Shape of the six numerical variables.}\label{tab:skew}
 \begin{tabularx}{\linewidth}{lrrrX}\toprule
 Variable & n & Median & Skewness & Shape\\\midrule
@@ -94,6 +96,7 @@ Laboratory procedures (count) & 19,348 & 33 & 13.34 & Extreme right tail (max 1,
 \end{tabularx}\end{table}
 
 \subsection{Categorical distributions}
+Four variables are shown as horizontal bars sorted by frequency, with percentages: discharge disposition, admission type, primary diagnosis chapter and payer. Codes carry their Appendix~A.7 meanings, and missing values have their own bar.\par\nopagebreak
 \edafigure{task2_categorical_distributions.png}{0.96}{Sorted frequency bars with percentages: 57.5\% go home, 50.0\% are emergency admissions, circulatory and endocrine chapters cover 50.6\%, and payer is missing for 32.9\%. Rare levels are in orange.}{fig:catdist}
 
 \textbf{Discharge disposition.} Home 57.51\%, skilled nursing facility 12.49\%, home health 12.40\%, missing 7.49\%, rehabilitation 5.06\%, short-term hospital 3.10\%. Rare levels: other inpatient care (0.98\%) and intermediate care facility (0.97\%).
@@ -112,6 +115,7 @@ Laboratory procedures (count) & 19,348 & 33 & 13.34 & Extreme right tail (max 1,
 
 \section{Task 3: Relationships Between Features}
 \subsection{Numerical correlations}
+Pearson correlations are computed for 20 numerical features using pairwise complete observations, grouped by theme (patient, utilisation history, stay, laboratory, medication).\par\nopagebreak
 \edafigure{task3_numerical_correlation_heatmap.png}{0.88}{Pearson correlations of 20 features grouped by theme, upper triangle masked. 94\% of the 190 pairs have $|r|<0.3$.}{fig:pearson}
 Five pairs exceed $|r|=0.7$:
 \begin{itemize}
@@ -130,11 +134,13 @@ Five pairs exceed $|r|=0.7$:
 None of the three pairs is surprising.
 
 \subsection{Categorical associations}
+Bias-corrected Cram\'er's $V$ is computed for five categorical variables and the target, with missing values kept as their own level.\par\nopagebreak
 \edafigure{task3_categorical_association_heatmap.png}{0.70}{Bias-corrected Cram\'er's $V$ for six categorical variables (missing kept as a level); all $V<0.1$.}{fig:cramer}
 The categories are nearly independent of one another and of readmission. Payer has the largest association with readmission ($V=0.077$). Discharge disposition ($0.024$), admission type ($0.024$), diagnosis chapter ($0.022$) and admission source ($0.000$) are negligible.
 
 \section{Task 4: Patterns and Segments}
 \subsection{Age and prior admissions}
+Age is grouped into five bands and prior admissions into four. Each cell shows the readmission rate and $n$, and cells with fewer than 30 admissions would be greyed out.\par\nopagebreak
 \edafigure{task4_readmission_rate_heatmap.png}{0.80}{30-day readmission rate and $n$ by age group and prior admissions. All 20 cells have $n\geq30$, so none is greyed out.}{fig:ageprior}
 The rate rises along both axes:
 \begin{itemize}
@@ -150,7 +156,7 @@ Test results:
 \end{itemize}
 
 \subsection{Length of stay by admission type}
-The admission date was not retained, so length of stay by admission type replaces the time trend. 2,494 admissions with missing type are excluded.
+The admission date was not retained, so length of stay by admission type replaces the time trend. 2,494 admissions with missing type are excluded.\par\nopagebreak
 \edafigure{task4_length_of_stay_by_admission_type.png}{0.80}{Length of stay by admission type: the median is 4 days in all four types.}{fig:staytype}
 Means range only from 5.10 days (elective) to 5.25 days (trauma centre). Kruskal--Wallis $H=2.91$, $p=0.405$, $\varepsilon^2\approx0$. Admission type does not distinguish length of stay.
 
@@ -166,8 +172,10 @@ The rules are age $\geq65$ and at least two prior admissions, both taken from Fi
 The rules were chosen from the same data, so the lift is descriptive and optimistic.
 
 \section{Task 5: Communicate}
+\needspace{0.5\textheight}
 \subsection{Readmitted versus not readmitted}
-\begin{table}[htbp]\centering\small
+Tables~\ref{tab:numcomp} and~\ref{tab:catcomp} are the evidence base for the finding cards. Numerical variables are compared with the Mann--Whitney $U$ test and rank-biserial $r$: positive $r$ means higher values among readmitted patients, and $|r|\approx0.1$ is small while $0.3$ is medium. Categorical variables are compared with the $\chi^2$ test and bias-corrected Cram\'er's $V$.\par\nopagebreak
+\begin{table}[H]\centering\small
 \caption{Numerical comparison, readmitted ($n=2{,}367$) vs not ($n=16{,}981$). Mann--Whitney $U$; rank-biserial $r$ ($>0$: higher when readmitted). All $p<0.001$.}\label{tab:numcomp}
 \begin{tabular}{lrrr}\toprule
 Variable & Median, readmitted & Median, not & $r$\\\midrule
@@ -181,7 +189,7 @@ Abnormal lab fraction & 0.30 & 0.25 & 0.15\\
 BMI (kg/m$^2$) & 30.6 & 29.3 & 0.12\\
 Mean serum glucose (mg/dL) & 147.7 & 141.0 & 0.09\\\bottomrule
 \end{tabular}\end{table}
-\begin{table}[htbp]\centering\small
+\begin{table}[H]\centering\small
 \caption{Categorical associations with readmission ($\chi^2$ test, bias-corrected Cram\'er's $V$).}\label{tab:catcomp}
 \begin{tabular}{lrrr}\toprule
 Variable & $\chi^2$ (df) & $p$ & $V$\\\midrule
@@ -196,6 +204,7 @@ Admission source & 6.7 (7) & 0.46 & 0.000\\\bottomrule
 \end{tabular}\end{table}
 
 \subsection{Summary figure}
+Figure~\ref{fig:composite} brings the strongest story into one view: the age and prior-admission gradient, the high-risk segment, and the variables that most separate readmitted from non-readmitted patients.\par\nopagebreak
 \edafigure{task5_composite_summary.png}{0.99}{(A) Readmission rises with age and prior admissions. (B) The high-risk segment's rate is 31.3\% (95\% CI 29.4--33.4\%) versus 12.2\% overall. (C) Readmitted patients are older, with more prior hospital use and more intensive stays ($r=0.19$--$0.32$).}{fig:composite}
 
 \subsection{Five finding cards}
