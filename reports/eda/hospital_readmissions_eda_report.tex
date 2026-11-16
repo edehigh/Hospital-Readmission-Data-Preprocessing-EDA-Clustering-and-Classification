@@ -19,140 +19,251 @@
 \begin{figure}[htbp]\centering
 \IfFileExists{#1}{\includegraphics[width=#2\linewidth]{#1}}{\fbox{\parbox[c][2.1in][c]{.85\linewidth}{\centering Figure file not found: \texttt{\detokenize{#1}}\\Place the uploaded PNG beside this \texttt{.tex} file.}}}
 \caption{#3}\label{#4}\end{figure}\FloatBarrier}
-\newcommand{\cardfield}[2]{\textbf{#1.} #2\par}
-\title{\vspace{-1.1cm}\textbf{Exploratory Data Analysis of Hospital Readmissions}\\[5pt]\large Part 2: Descriptive Patterns, Associations, and High-Risk Segments}
+\newcommand{\card}[6]{%
+\subsubsection*{#1}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{2.8cm}X@{}}
+Observation & #2\\
+Evidence & #3\\
+Interpretation & #4\\
+Caveat & #5\\
+Action & #6\\
+\end{tabularx}}
+\title{\vspace{-1.1cm}\textbf{Exploratory Data Analysis of Hospital Readmissions}\\[5pt]\large Part 2: How Readmitted Patients Differ}
 \author{Course Project Report}
 \date{}
 \begin{document}
 \maketitle
 \begin{abstract}
-This report examines a preprocessed hospital-admissions dataset to describe 30-day readmission patterns, remaining data-quality concerns, numerical and categorical distributions, variable associations, and patient segments. The final dataset contains 20,140 admissions and 83 variables. Overall, 2,367 admissions (11.75\%) resulted in readmission within 30 days. Readmission rates generally increased with age and prior admissions. An exploratory segment defined by age at least 65 years and at least two prior admissions had a 29.74\% readmission rate (95\% Wilson confidence interval: 27.86--31.70\%), or 2.53 times the overall rate. The results are descriptive, not causal or externally validated.
+This report describes how patients readmitted within 30 days differ from those who are not, using the final Part~1 dataset (19,348 admissions, 82 columns). Overall, 2,367 admissions (12.23\%) were readmitted. Readmission rises steadily with age and prior admissions, from 3.25\% (under 45, no prior admission) to 47.48\% (85+, three or more), the strongest association in the data (Cram\'er's $V=0.26$). A two-rule segment (age $\geq 65$ and at least two prior admissions) holds 10.39\% of admissions but 26.62\% of readmissions. Its rate is 31.34\% (95\% Wilson CI 29.35--33.41\%), a lift of 2.56. Readmitted patients also had longer, more intensive index stays. Administrative categories are at most weakly associated with readmission. All results are descriptive associations, not causal effects.
 \end{abstract}
 
 \section{Task 1: Know Your Data}
-\subsection{Dataset overview and analytical approach}
-The analysis uses \texttt{stage5\_reduced.csv}, the final dataset produced during Part 1 preprocessing. It contains 20,140 admissions and 83 columns. Variables were classified according to their analytical meaning rather than data type alone: 56 numerical, 25 categorical, and two identifier columns. The outcome, \texttt{readmitted\_30d}, has no missing observations: 17,773 admissions (88.25\%) were not readmitted within 30 days, and 2,367 (11.75\%) were readmitted. Numerical summaries included valid counts, central tendency, spread, and ranges; categorical summaries included frequencies and rare-category proportions.
+\subsection{Dataset, types and target}
+The data are \texttt{stage5\_reduced.csv}: 19,348 admissions and 82 columns (55 float, 17 integer, 10 text). Columns were classified by meaning rather than storage type: 55 numerical, 25 categorical and two identifiers. The target \texttt{readmitted\_30d} has no missing values. 16,981 admissions (87.77\%) were not readmitted within 30 days, and 2,367 (12.23\%) were. Five columns are stored on the transformed scale chosen in Part~1: $\log(1+x)$ for stay, laboratory procedures, mean glucose and medications per day, and the cube root for prior admissions. They are back-transformed for description throughout.
 
-\subsection{Missingness and data quality}
-Missing observations remain in 57 of the 83 columns after selective preprocessing; 26 columns are complete. Table~\ref{tab:missing} lists the most prominent missingness patterns.
+\subsection{What remains after Part 1}
+58 of 82 columns still contain missing values (Table~\ref{tab:missing}). No column is constant, and no age, weight, height or BMI value falls outside broad plausibility screens. Two patterns are structural:
+\begin{itemize}
+\item \texttt{days\_since\_last\_discharge} is missing for exactly the 11,169 admissions with no prior admission.
+\item Every pharmacy-derived field is missing for exactly the 724 admissions (3.74\%) without a pharmacy record.
+\end{itemize}
 \begin{table}[htbp]\centering\small
-\caption{Selected missingness rates in the final analytical dataset.}\label{tab:missing}
+\caption{Highest remaining missingness (\% of 19,348 admissions).}\label{tab:missing}
 \begin{tabularx}{\linewidth}{Xr}\toprule
 Variable & Missing (\%)\\\midrule
-A1C result & 76.98\\
-Days to next encounter & 60.68\\
-Days since last discharge & 56.73\\
-Payer category & 32.93\\
-Body mass index (BMI) & 22.83\\
-Mean glucose & 20.01\\
-Weight & 19.96\\
-Selected medication and allergy fields & 3.81\\\bottomrule
+HbA1c result & 76.96\\
+Days since last discharge (structural: no prior admission) & 57.73\\
+Payer & 32.89\\
+BMI & 22.88\\
+Mean glucose & 20.02\\
+Weight & 20.00\\
+Admission type & 12.89\\
+Medications / medications per day & 8.24\\
+Discharge disposition & 7.49\\
+Pharmacy-derived drug and allergy fields (structural: no pharmacy record) & 3.74\\\bottomrule
 \end{tabularx}\end{table}
 
-Three observations warrant further investigation. First, the very high A1C missingness may reflect selective testing or documentation. Second, several medication and allergy variables share exactly 768 missing observations (3.81\%), suggesting a possible common data source. Third, secondary and tertiary diagnosis fields contain many individually rare categories; clinically meaningful grouping can improve interpretability. No constant columns were found, and broad plausibility screens identified no out-of-range age, weight, height, or BMI values. These screens do not establish that all recorded values are clinically correct.
+\textbf{Three observations to verify.}
+\begin{enumerate}[leftmargin=*]
+\item HbA1c was measured in only 4,458 admissions, so A1C comparisons describe a selectively tested minority.
+\item 1,570 admissions (8.1\%) record exactly 33 laboratory procedures, the median imputed in Part~1, while 25 record more than 500.
+\item The cohort is not adult-only and BMI has a floor:
+\begin{itemize}
+\item 51 admissions are patients under 18 (minimum age 15).
+\item 300 BMI values pile up between 16.34 and 17.1.
+\end{itemize}
+\end{enumerate}
 
-\section{Task 2: Univariate Distributions}
+\section{Task 2: Single Variables}
 \subsection{Numerical distributions}
-Six variables were examined using histograms with density curves and boxplots: age, hospital stay, prior admissions, laboratory procedures, medications, and emergency visits. Where Part 1 had transformed values, original units were reconstructed for interpretation.
-\edafigure{task2_numerical_distributions.png}{0.95}{Histograms, density curves, and boxplots for six numerical variables.}{fig:numericdist}
+\edafigure{task2_numerical_distributions.png}{0.86}{Histograms with density curves and boxplots for six variables in original units. Age and medications are near-symmetric. Stay, prior admissions, glucose and laboratory procedures are right-skewed.}{fig:numericdist}
 \begin{table}[htbp]\centering\small
-\caption{Distributional shape of the six selected numerical variables.}\label{tab:skew}
-\begin{tabular}{lrr}\toprule Variable & Valid admissions & Skewness\\\midrule
-Age (years) & 20,140 & $-0.29$\\
-Hospital stay (days) & 20,140 & 2.14\\
-Prior admissions & 20,140 & 2.23\\
-Laboratory procedures & 20,140 & 13.38\\
-Medications & 18,467 & 0.50\\
-Emergency visits & 19,521 & 1.89\\\bottomrule
-\end{tabular}\end{table}
-Age is approximately bell-shaped with slight negative skewness, and medication counts are moderately concentrated with mild positive skewness. Hospital stay, prior admissions, and emergency visits are right-skewed, with low utilization common. Laboratory procedure counts are exceptionally right-skewed: the median is 33, the maximum is 1,109, 102 admissions (0.51\%) exceed 200, and 29 (0.14\%) exceed 500 procedures. Two admissions exceed 1,000. These observations were retained pending verification rather than automatically treated as errors. The laboratory procedure variable had already been log-transformed during Part 1 for relevant analyses.
+\caption{Shape of the six numerical variables.}\label{tab:skew}
+\begin{tabularx}{\linewidth}{lrrrX}\toprule
+Variable & n & Median & Skewness & Shape\\\midrule
+Age (years) & 19,348 & 62 & $-0.29$ & Near-symmetric, slight left tail\\
+Length of stay (days) & 19,348 & 4 & 2.14 & Right-skewed, capped at 30\\
+Prior admissions (count) & 19,348 & 0 & 2.21 & Spike at zero (57.73\%), long right tail\\
+Mean serum glucose (mg/dL) & 15,475 & 142 & 0.88 & Moderately right-skewed\\
+Medications during stay (count) & 17,754 & 12 & 0.50 & Near-symmetric, unimodal\\
+Laboratory procedures (count) & 19,348 & 33 & 13.34 & Extreme right tail (max 1,109) plus a spike at the imputed 33\\\bottomrule
+\end{tabularx}\end{table}
 
 \subsection{Categorical distributions}
-Four variables were plotted as sorted horizontal frequency bars with percentages: discharge disposition, admission type, diagnosis chapter, and payer category. Diagnosis chapters were reconstructed from retained ICD-9-CM-based diagnosis information for this EDA because the earlier chapter field was not present in the reduced dataset.
-\edafigure{task2_categorical_distributions.png}{0.96}{Frequency distributions for discharge disposition, admission type, diagnosis chapter, and payer category; rare and missing categories are distinguished.}{fig:catdist}
-Discharge disposition code 1 accounts for 55.3\% of admissions. Admission type code 1 accounts for 50.1\%, followed by codes 3 (19.2\%) and 2 (17.0\%). Circulatory diseases (28.1\%) and endocrine, nutritional, and metabolic diseases (22.5\%) jointly represent approximately 50.7\% of admissions. Payer information is missing in 32.93\% of admissions; among recorded labels, MC is the most frequent, representing 26.6\% of all admissions. Rare levels exist in all four variables.
+\edafigure{task2_categorical_distributions.png}{0.96}{Sorted frequency bars with percentages: 57.5\% go home, 50.0\% are emergency admissions, circulatory and endocrine chapters cover 50.6\%, and payer is missing for 32.9\%. Rare levels are in orange.}{fig:catdist}
 
-The two most unusual distributions are laboratory procedures, because of extreme skewness, and payer category, because of substantial missingness and sparse categories. Rare payer levels may be grouped in later analyses if warranted, while missing payer information should remain distinct from observed payer labels.
+\textbf{Discharge disposition.} Home 57.51\%, skilled nursing facility 12.49\%, home health 12.40\%, missing 7.49\%, rehabilitation 5.06\%, short-term hospital 3.10\%. Rare levels: other inpatient care (0.98\%) and intermediate care facility (0.97\%).
 
-\section{Task 3: Relationships and Associations}
+\textbf{Admission type.} Emergency 50.03\%, elective 19.31\%, urgent 16.87\%, missing 12.89\%. Trauma centre (0.90\%) is rare.
+
+\textbf{Diagnosis chapter.} Circulatory 28.18\% and endocrine and metabolic 22.44\%, then respiratory 9.71\%. Rare chapters: infectious (0.99\%), external causes (0.94\%) and mental disorders (0.57\%), together 2.50\%.
+
+\textbf{Payer.} Missing 32.89\% and Medicare 27.94\%. No payer level is rare.
+
+\textbf{Most unusual distributions.}
+\begin{itemize}
+\item \emph{Laboratory procedures} (skewness 13.34, with an imputed spike). Use medians, rank-based tests or the stored log scale, and treat the imputed values as their own group.
+\item \emph{Payer} (one-third missing). Keep ``Missing'' as its own level instead of imputing the mode: its readmission rate (11.41\%) resembles the non-Medicare payers, not Medicare (16.26\%).
+\end{itemize}
+
+\section{Task 3: Relationships Between Features}
 \subsection{Numerical correlations}
-Pearson correlations were computed for 20 representative numerical variables using pairwise available observations. The upper triangle was masked to reduce redundancy. Correlations describe linear association and should not be interpreted as causal effects.
-\edafigure{task3_numerical_correlation_heatmap.png}{0.94}{Lower-triangle Pearson correlation heatmap of 20 numerical variables.}{fig:pearson}
-The strongest observed relationships were hospital stay versus medications per day ($r=-0.88$), weight versus BMI ($r=0.86$), hospital stay versus laboratory procedures ($r=0.76$), inpatient visits versus prior admissions ($r=0.75$), and medications versus total prescriptions ($r=0.74$). Some correlations reflect derived measures rather than independent clinical mechanisms: medications per day uses stay duration, while BMI is calculated from weight and height.
-\edafigure{task3_strongest_scatterplots.png}{0.99}{Scatterplots and fitted trend lines for the three largest absolute numerical correlations. Transformed axes are identified in the plots.}{fig:scatter}
-The scatterplots show a nonlinear decreasing pattern for stay versus medications per day, a positive weight--BMI relationship, and a positive relationship between stay and laboratory procedures. The last pattern may reflect greater clinical activity during longer admissions, but does not establish direction or causation. Extreme laboratory counts remain visible.
+\edafigure{task3_numerical_correlation_heatmap.png}{0.88}{Pearson correlations of 20 features grouped by theme, upper triangle masked. 94\% of the 190 pairs have $|r|<0.3$.}{fig:pearson}
+Five pairs exceed $|r|=0.7$:
+\begin{itemize}
+\item stay vs medications per day ($-0.88$);
+\item weight vs BMI ($0.86$);
+\item stay vs laboratory procedures ($0.76$);
+\item inpatient visits vs prior admissions ($0.74$);
+\item medications vs prescriptions ($0.74$).
+\end{itemize}
+\edafigure{task3_strongest_scatterplots.png}{0.99}{The three strongest pairs with linear trend lines, on the scale used in Figure~\ref{fig:pearson}.}{fig:scatter}
+\begin{itemize}
+\item \textbf{Stay vs medications per day} ($r=-0.88$, $n=17{,}754$): \emph{redundant}. Medications per day is medications divided by stay, so the negative slope is built in.
+\item \textbf{Weight vs BMI} ($r=0.86$, $n=14{,}921$): \emph{redundant}, because BMI $=$ weight$/$height$^2$. The flat band near BMI 17 is the floor noted in Task~1.
+\item \textbf{Stay vs laboratory procedures} ($r=0.76$, $n=19{,}348$): \emph{expected}, since longer stays accumulate tests. The horizontal line is the 1,570 imputed values.
+\end{itemize}
+None of the three pairs is surprising.
 
 \subsection{Categorical associations}
-Bias-corrected Cram\'er's $V$, derived from chi-square contingency tables, was used to assess associations among admission type, admission source, discharge disposition, diagnosis chapter, and 30-day readmission. The measure ranges from zero (no association) to one (strong association); no separate hypothesis-test $p$-values are reported.
-\edafigure{task3_categorical_association_heatmap.png}{0.78}{Bias-corrected Cram\'er's $V$ matrix for five categorical variables.}{fig:cramer}
-All observed associations were weak. Discharge disposition had the largest association with 30-day readmission ($V=0.078$), followed by admission type ($V=0.026$) and diagnosis chapter ($V=0.022$). These small overall associations do not rule out potentially relevant differences among individual categories.
+\edafigure{task3_categorical_association_heatmap.png}{0.70}{Bias-corrected Cram\'er's $V$ for six categorical variables (missing kept as a level); all $V<0.1$.}{fig:cramer}
+The categories are nearly independent of one another and of readmission. Payer has the largest association with readmission ($V=0.077$). Discharge disposition ($0.024$), admission type ($0.024$), diagnosis chapter ($0.022$) and admission source ($0.000$) are negligible.
 
 \section{Task 4: Patterns and Segments}
-\subsection{Age, previous admissions, and readmission}
-Age was divided into five groups (under 45, 45--64, 65--74, 75--84, and 85+) and prior admissions into four groups (0, 1, 2, and 3+). Each heatmap cell reports the 30-day readmission rate and admission count; cells with fewer than 30 observations would be greyed out, although none met that condition.
-\edafigure{task4_readmission_rate_heatmap.png}{0.87}{30-day readmission rate by age group and number of prior admissions, with cell counts.}{fig:ageprior}
-The observed rate rises from 3.11\% for patients under 45 with no prior admissions ($n=1{,}961$) to 45.14\% for patients aged 85+ with at least three prior admissions ($n=257$), a descriptive difference of 42.03 percentage points. Within ages 65--74, the rate increases from 9.20\% with no prior admissions to 32.64\% with three or more. These are unadjusted comparisons and may be confounded by clinical differences.
+\subsection{Age and prior admissions}
+\edafigure{task4_readmission_rate_heatmap.png}{0.80}{30-day readmission rate and $n$ by age group and prior admissions. All 20 cells have $n\geq30$, so none is greyed out.}{fig:ageprior}
+The rate rises along both axes:
+\begin{itemize}
+\item Overall range: 3.25\% (under 45, no prior admission, $n=1{,}906$) to 47.48\% (85+, three or more, $n=238$).
+\item Within ages 65--74: 9.57\% to 33.94\% as prior admissions increase.
+\item Among patients with no prior admission: 3.25\% to 17.24\% as age increases.
+\end{itemize}
+Test results:
+\begin{itemize}
+\item Age group: $\chi^2(4)=645.9$, $p<0.001$, $V=0.18$.
+\item Prior admissions: $\chi^2(3)=894.5$, $p<0.001$, $V=0.22$.
+\item The 20 combined cells: $\chi^2(19)=1{,}301.6$, $p<0.001$, $V=0.26$.
+\end{itemize}
 
-\subsection{Hospital stay by admission type}
-Admission dates were not retained in the final dataset; therefore, hospital stay was compared across admission types rather than analyzed by calendar period.
-\edafigure{task4_length_of_stay_by_admission_type.png}{0.91}{Hospital length of stay across seven admission types, with sample sizes.}{fig:staytype}
-All seven admission types have a median stay of four days. Mean stays range from 5.08 to 5.30 days, and each category contains long-stay outliers. Admission type alone does not appear to substantially differentiate typical stay duration in this descriptive comparison.
+\subsection{Length of stay by admission type}
+The admission date was not retained, so length of stay by admission type replaces the time trend. 2,494 admissions with missing type are excluded.
+\edafigure{task4_length_of_stay_by_admission_type.png}{0.80}{Length of stay by admission type: the median is 4 days in all four types.}{fig:staytype}
+Means range only from 5.10 days (elective) to 5.25 days (trauma centre). Kruskal--Wallis $H=2.91$, $p=0.405$, $\varepsilon^2\approx0$. Admission type does not distinguish length of stay.
 
-\subsection{Exploratory high-risk segment}
-A segment was defined by two rules: age $\geq 65$ years and at least two prior admissions. Among 2,172 qualifying admissions, 646 were readmitted within 30 days. The observed segment rate is $646/2172=29.74\%$, with a 95\% Wilson score confidence interval of 27.86--31.70\%. The overall rate is 11.75\%, giving a descriptive lift of $29.74/11.75\approx2.53$. Because the segment was identified and assessed in the same data, this lift is not an out-of-sample estimate of predictive performance.
+\subsection{High-risk segment}
+The rules are age $\geq65$ and at least two prior admissions, both taken from Figure~\ref{fig:ageprior}.
+\begin{itemize}
+\item \textbf{Size:} 2,010 admissions (10.39\%).
+\item \textbf{Readmission rate:} 31.34\% (630 readmitted), 95\% Wilson CI 29.35--33.41\%.
+\item \textbf{Lift:} $31.34/12.23=2.56$.
+\item \textbf{Versus the rest:} 10.02\% outside the segment, a risk ratio of 3.13 ($\chi^2(1)=762.9$, $p<0.001$, $V=0.20$).
+\item \textbf{Coverage:} the segment contains 26.62\% of all readmissions.
+\end{itemize}
+The rules were chosen from the same data, so the lift is descriptive and optimistic.
 
-\section{Task 5: Communication of Findings}
-\subsection{Composite summary}
-\edafigure{task5_composite_summary.png}{0.99}{Three-panel summary: (A) age-by-prior-admission readmission rates, (B) overall versus segment readmission rate with the segment's Wilson confidence interval, and (C) outcomes within the segment.}{fig:composite}
-Figure~\ref{fig:composite} summarizes the central story: readmission rates generally increase with age and prior admissions; the defined high-risk segment has a 29.74\% rate versus 11.75\% overall; and 646 of its 2,172 admissions were readmitted (1,526 were not).
+\section{Task 5: Communicate}
+\subsection{Readmitted versus not readmitted}
+\begin{table}[htbp]\centering\small
+\caption{Numerical comparison, readmitted ($n=2{,}367$) vs not ($n=16{,}981$). Mann--Whitney $U$; rank-biserial $r$ ($>0$: higher when readmitted). All $p<0.001$.}\label{tab:numcomp}
+\begin{tabular}{lrrr}\toprule
+Variable & Median, readmitted & Median, not & $r$\\\midrule
+Age (years) & 70 & 61 & 0.32\\
+Inpatient visits, past 12 months & 1 & 0 & 0.31\\
+Prior admissions & 1 & 0 & 0.30\\
+Laboratory procedures & 38 & 33 & 0.26\\
+Length of stay (days) & 5 & 4 & 0.22\\
+Medications during stay & 14 & 12 & 0.19\\
+Abnormal lab fraction & 0.30 & 0.25 & 0.15\\
+BMI (kg/m$^2$) & 30.6 & 29.3 & 0.12\\
+Mean serum glucose (mg/dL) & 147.7 & 141.0 & 0.09\\\bottomrule
+\end{tabular}\end{table}
+\begin{table}[htbp]\centering\small
+\caption{Categorical associations with readmission ($\chi^2$ test, bias-corrected Cram\'er's $V$).}\label{tab:catcomp}
+\begin{tabular}{lrrr}\toprule
+Variable & $\chi^2$ (df) & $p$ & $V$\\\midrule
+Prior admissions group & 894.5 (3) & $<0.001$ & 0.215\\
+Age group & 645.9 (4) & $<0.001$ & 0.182\\
+Payer & 122.1 (8) & $<0.001$ & 0.077\\
+Discharge disposition & 18.2 (7) & 0.011 & 0.024\\
+Admission type & 14.7 (4) & 0.005 & 0.024\\
+Diagnosis chapter & 23.7 (14) & 0.049 & 0.022\\
+Gender & 7.9 (2) & 0.020 & 0.017\\
+Admission source & 6.7 (7) & 0.46 & 0.000\\\bottomrule
+\end{tabular}\end{table}
 
-\subsection{Five key finding cards}
-\subsubsection*{Finding 1: Age, prior admissions, and readmission}
-\cardfield{Observation}{Readmission ranges from 3.11\% among patients under 45 with no prior admissions ($n=1{,}961$) to 45.14\% among patients aged 85+ with three or more prior admissions ($n=257$).}
-\cardfield{Evidence}{Figure~\ref{fig:ageprior}; a 42.03-percentage-point difference and approximately 14.5-fold descriptive rate contrast. No significance test was performed.}
-\cardfield{Interpretation}{Increasing age and repeated admissions coincide with higher observed readmission rates.}
-\cardfield{Caveat}{Illness severity, chronic conditions, and discharge circumstances may confound this pattern; causation is not established.}
-\cardfield{Action}{Examine whether older patients with repeated admissions would benefit from enhanced discharge planning and follow-up.}
+\subsection{Summary figure}
+\edafigure{task5_composite_summary.png}{0.99}{(A) Readmission rises with age and prior admissions. (B) The high-risk segment's rate is 31.3\% (95\% CI 29.4--33.4\%) versus 12.2\% overall. (C) Readmitted patients are older, with more prior hospital use and more intensive stays ($r=0.19$--$0.32$).}{fig:composite}
 
-\subsubsection*{Finding 2: Elevated rate in the high-risk segment}
-\cardfield{Observation}{Patients aged at least 65 with at least two prior admissions had a 29.74\% readmission rate (646/2,172), versus 11.75\% overall.}
-\cardfield{Evidence}{Figure~\ref{fig:composite}, Panels B--C; 95\% Wilson interval 27.86--31.70\% and lift 2.53.}
-\cardfield{Interpretation}{The combination of age and admission history identifies a group with substantially elevated observed readmission.}
-\cardfield{Caveat}{Selection and evaluation used the same data; generalizability is untested.}
-\cardfield{Action}{Evaluate a targeted post-discharge follow-up programme on subsequent admissions.}
+\subsection{Five finding cards}
+\card{Finding 1: Readmission rises with age and prior admissions}
+{The rate rises from 3.25\% (under 45, no prior admission, $n=1{,}906$) to 47.48\% (85+, 3+ prior, $n=238$), a 14.6-fold difference.}
+{Figure~\ref{fig:ageprior}. $\chi^2(19)=1{,}301.6$, $p<0.001$, $V=0.26$ (age alone $V=0.18$; prior admissions alone $V=0.22$).}
+{Frailty and repeated hospital use are the clearest markers of readmission risk in these data.}
+{Unadjusted for severity and comorbidity, which rise with both. Only stays within this hospital group are counted.}
+{Use age and prior-admission count, both known at discharge, as a first screen for follow-up.}
 
-\subsubsection*{Finding 3: Discharge disposition and readmission}
-\cardfield{Observation}{Discharge disposition has the largest categorical association with 30-day readmission among the examined variables, but it is weak ($V=0.078$).}
-\cardfield{Evidence}{Figure~\ref{fig:cramer}; bias-corrected Cram\'er's $V=0.078$ from chi-square contingency tables; no separate significance test reported.}
-\cardfield{Interpretation}{Readmission may differ by discharge category, although the overall effect is small.}
-\cardfield{Caveat}{Discharge disposition may reflect health status and care needs; the measure does not identify the higher-rate categories or imply causation.}
-\cardfield{Action}{Examine category-specific readmission rates before proposing procedural changes.}
+\card{Finding 2: A two-rule segment captures a quarter of readmissions}
+{Patients aged $\geq65$ with $\geq2$ prior admissions are 10.39\% of admissions but 26.62\% of readmissions. Their rate is 31.34\% (95\% CI 29.35--33.41\%) versus 12.23\% overall.}
+{Section~4.3 and Figure~\ref{fig:composite}B. Lift 2.56; risk ratio 3.13 versus the rest; $\chi^2(1)=762.9$, $p<0.001$, $V=0.20$.}
+{Two fields available at discharge separate a group at about three times the risk of everyone else.}
+{The rules were chosen from the same data, so the lift is optimistic. This is a description, not a validated risk score.}
+{Pilot structured post-discharge follow-up for this group and track its rate.}
 
-\subsubsection*{Finding 4: Extreme laboratory procedure counts}
-\cardfield{Observation}{Laboratory procedure counts have skewness 13.38; 102 admissions (0.51\%) recorded more than 200 procedures.}
-\cardfield{Evidence}{Figure~\ref{fig:numericdist}; median 33, maximum 1,109. These are descriptive statistics, not inferential tests.}
-\cardfield{Interpretation}{Most admissions have moderate testing counts, while a small number have exceptionally high values.}
-\cardfield{Caveat}{High counts may be valid for complex cases or may reflect counting or documentation issues.}
-\cardfield{Action}{Verify unusually high counts against clinical records and check consistency of counting rules.}
+\card{Finding 3: Readmitted stays are longer and more intensive}
+{Median stay 5 vs 4 days, laboratory procedures 38 vs 33, and medications 14 vs 12 for readmitted vs not readmitted patients.}
+{Table~\ref{tab:numcomp}. Mann--Whitney, all $p<0.001$: stay $r=0.22$, laboratory procedures $r=0.26$, medications $r=0.19$.}
+{More complex index stays are followed by more readmissions.}
+{The three measures are correlated with each other (Figure~\ref{fig:pearson}) and with age. 1,570 laboratory counts are imputed.}
+{Add a stay-intensity flag to discharge review for patients outside the high-risk segment.}
 
-\subsubsection*{Finding 5: Missing clinical and administrative information}
-\cardfield{Observation}{Missingness includes A1C (76.98\%), days to next encounter (60.68\%), days since last discharge (56.73\%), and payer category (32.93\%).}
-\cardfield{Evidence}{Table~\ref{tab:missing}; missingness proportions are descriptive, and no formal mechanism test was performed for this finding.}
-\cardfield{Interpretation}{Incomplete information limits comparisons and may bias analyses involving these fields.}
-\cardfield{Caveat}{Missing values may be structurally inapplicable, clinically unmeasured, or undocumented rather than erroneous.}
-\cardfield{Action}{Document reasons for missingness and distinguish unavailable, inapplicable, and unrecorded values.}
+\card{Finding 4: Medicare patients are readmitted more, largely because they are older}
+{Medicare admissions are readmitted at 16.26\% ($n=5{,}405$) versus 8.39--11.41\% for every other payer group, including missing (11.41\%, $n=6{,}363$).}
+{Table~\ref{tab:catcomp}. $\chi^2(8)=122.1$, $p<0.001$, $V=0.077$.}
+{The median age of Medicare patients is 72, against 54--62 for the other groups, so payer mostly acts as a proxy for age.}
+{Confounded by age; one-third of payer values are missing; small effect.}
+{Target by age (Finding~1), not by payer.}
+
+\card{Finding 5: Discharge to a care facility is only weakly linked to readmission}
+{Patients discharged to a skilled nursing facility (14.11\%, $n=2{,}416$) or rehabilitation (14.10\%, $n=979$) are readmitted more often than those sent home (11.55\%, $n=11{,}128$).}
+{Facility vs home: $\chi^2(1)=16.0$, $p<0.001$, $V=0.032$. All dispositions: $\chi^2(7)=18.2$, $p=0.011$, $V=0.024$.}
+{Patients who need post-acute care return slightly more often (+2.6 percentage points).}
+{Reflects frailty and care needs, so it is confounded with age. 7.49\% of dispositions are missing.}
+{Check that facility handovers (medication lists, follow-up appointments) are complete.}
 
 \section{Recommendations}
-\subsection{Data-driven suggestions for the hospital}
-\textbf{1. Evaluate prioritized post-discharge follow-up.} Consider additional discharge counselling, medication review, and timely follow-up for patients aged at least 65 with at least two prior admissions (observed rate 29.74\%; lift 2.53). \emph{Caveat:} This association is observational and may reflect illness severity. Assess effectiveness before hospital-wide adoption.
+\subsection{For the hospital}
+\textbf{1. Prioritise follow-up for patients aged $\geq65$ with $\geq2$ prior admissions.}
+\begin{itemize}
+\item They are 10.39\% of admissions but 26.62\% of readmissions (31.34\% vs 10.02\% for everyone else).
+\item Offer a follow-up contact within 7 days and a medication review.
+\item \emph{Caveat:} the segment is described on the data that defined it, and may reflect unmeasured severity. Monitor the programme's effect rather than assume the whole gap can be closed.
+\end{itemize}
 
-\textbf{2. Review discharge disposition categories.} Compare readmission rates across specific discharge destinations to identify possible care-coordination needs. \emph{Caveat:} The aggregate association is very weak ($V=0.078$) and may be confounded by patient characteristics; it does not establish that discharge destination causes readmission.
+\textbf{2. Strengthen handovers for discharges to skilled nursing and rehabilitation facilities.}
+\begin{itemize}
+\item These patients are readmitted at 14.1\% versus 11.5\% for patients sent home (3,395 admissions).
+\item \emph{Caveat:} the effect is small ($V=0.032$) and probably reflects frailty. Treat it as a process check, not a high-yield target.
+\end{itemize}
 
-\subsection{Further data collection and analysis}
-\textbf{1. Improve documentation of missing values.} Investigate high missingness in A1C, days since last discharge, and payer fields. Record whether values are unavailable, inapplicable, or simply not collected.
+\subsection{For further data collection and analysis}
+\textbf{1. Keep the admission date and add severity measures.}
+\begin{itemize}
+\item Without dates, trends and seasonality could not be examined.
+\item Without a comorbidity or severity index, the age and prior-admission effects cannot be separated from illness severity.
+\end{itemize}
 
-\textbf{2. Validate on previously unseen admissions.} Reassess the high-risk segment using a separate dataset. Where feasible, retain dates and relevant clinical characteristics to examine temporal changes, confounding, and stability of the observed associations.
+\textbf{2. Improve completeness of HbA1c and payer, and verify laboratory counts.}
+\begin{itemize}
+\item Record why a value is missing (e.g., ``not tested'' vs ``not recorded'') for HbA1c (76.96\% missing) and payer (32.89\%).
+\item Audit the 25 admissions with more than 500 laboratory procedures and the 1,570 imputed at 33.
+\end{itemize}
 
 \section{Conclusion}
-The EDA identifies a consistent descriptive pattern of increasing 30-day readmission rates with patient age and prior admissions. The exploratory segment aged at least 65 with at least two prior admissions has a 29.74\% observed readmission rate (95\% Wilson interval 27.86--31.70\%), 2.53 times the overall rate. Other findings include weak categorical associations, a highly skewed laboratory procedure distribution, and substantial missingness in selected clinical and administrative variables. These findings motivate focused investigation and data-quality improvements, but they do not establish causation or validated predictive performance.
+Readmitted patients are older and have more prior hospital use. Their index stays are longer, with more tests and medications.
+\begin{itemize}
+\item The strongest pattern is age combined with prior admissions ($V=0.26$), which moves the rate from 3.25\% to 47.48\%.
+\item The two-rule segment (age $\geq 65$, at least two prior admissions) is readmitted at 31.34\%, 2.56 times the overall 12.23\%.
+\item Administrative categories are only weakly associated with readmission ($V\leq0.08$), and payer's apparent effect is largely an age effect.
+\end{itemize}
+These are descriptive associations, not causal effects.
 \end{document}
