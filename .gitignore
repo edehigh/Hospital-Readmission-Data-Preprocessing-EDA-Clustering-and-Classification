@@ -21,10 +21,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Raw hospital datasets
-data/raw/*.csv
-data/raw/*.json
-
 # Generated patient-level datasets
 outputs/*.csv
 
