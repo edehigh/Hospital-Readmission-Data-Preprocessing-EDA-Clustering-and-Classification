@@ -1,289 +1,213 @@
-# Data Assignment
+# Hospital Readmission Data Preprocessing and EDA
 
-## Hospital Readmission Data Preprocessing
+This repository contains a two-part hospital readmission project, implemented in Python and Jupyter Notebook.
 
-This repository contains a hospital readmission data preprocessing project implemented using Python and Jupyter Notebook. The project processes hospital datasets through five sequential stages: data integration, data cleaning, data transformation, data discretization, and data reduction.
-
-The notebooks generate processed datasets, validation records, summary reports, and visualizations.
+- **Part 1: Preprocessing** (`instructions/assignment1.pdf`) turns four raw hospital extracts into one documented, analysis-ready dataset with one row per admission. It runs through integration, cleaning, transformation, discretization and reduction.
+- **Part 2: Exploratory data analysis** (`instructions/assignment2.pdf`) uses the Part 1 output to describe how patients readmitted within 30 days (`readmitted_30d`) differ from those who are not.
 
 ## 1. Project Directory Structure
 
-The project uses the following directory structure:
-
 ```text
-Data_Assignment/
+Hospital-Readmission-Data-Preprocessing-/
 │
-├── data/
-│   └── raw/
-│       ├── admissions.csv
-│       ├── patients.csv
-│       ├── labs.csv
-│       ├── medications.json
-│       └── data_dictionary.md
+├── data/                          # Raw extracts (inputs to notebook 01)
+│   ├── admissions.csv
+│   ├── patients.csv
+│   ├── labs.csv
+│   ├── medications.json
+│   └── data_dictionary.md
+│
+├── instructions/                  # Assignment briefs
+│   ├── assignment1.pdf            # Part 1: preprocessing
+│   └── assignment2.pdf            # Part 2: EDA
 │
 ├── notebooks/
 │   ├── 01_data_integration.ipynb
 │   ├── 02_data_cleaning.ipynb
 │   ├── 03_data_transformation.ipynb
-│   ├── 04_data_discretization.ipynb
-│   └── 05_data_reduction.ipynb
+│   ├── 04_data_discretization.ipynb   # Stage 4 and the final reduction step
+│   └── 05_eda_data_overview.ipynb     # Part 2 EDA
 │
-├── outputs/
-│   ├── stage5_reduced.csv
-│   └── reduction_decisions.csv
+├── outputs/                       # Generated datasets and decision tables
+│   └── figures/                   # EDA figures (task2_*.png … task5_*.png)
 │
 ├── reports/
-│   └── figures/
+│   ├── preprocessing/             # Part 1 report (main.tex / main.pdf) and its figures
+│   ├── eda/                       # Part 2 report (hospital_readmissions_eda_report.tex / .pdf)
+│   ├── stage1_integration_report.md
+│   ├── stage2_cleaning_report.md
+│   ├── stage3_transformation_report.md
+│   ├── stage4_discretization_report.md
+│   └── change_log.md
 │
-├── figures/
-├── test_environment.ipynb
-├── requirements.txt
-├── README.md
-└── .gitignore
+├── pyproject.toml                 # Pinned dependencies
+├── uv.lock
+└── README.md
 ```
-
-The `data/raw/` directory contains the original datasets. The `outputs/` directory stores intermediate and final processed datasets, including `stage5_reduced.csv`, and supporting CSV files such as `reduction_decisions.csv`. The `reports/` directory stores stage-specific Markdown reports, while `reports/figures/` stores generated visualizations.
 
 ## 2. Requirements
 
-The project requires:
+- Python 3.15 or later (see `requires-python` in `pyproject.toml`)
+- [uv](https://docs.astral.sh/uv/) to manage the environment
+- Jupyter Lab/Notebook, or Visual Studio Code with the Jupyter extension
+- A LaTeX distribution with `latexmk` (optional, only needed to rebuild the PDF reports)
 
-- Python and pip
-- Jupyter Notebook or Visual Studio Code with the Jupyter extension
-- Git for cloning the repository
-- The Python packages listed in `requirements.txt`
+The main libraries are pandas, NumPy, Matplotlib, Seaborn, scikit-learn, SciPy, statsmodels, RapidFuzz and OpenPyXL. Exact versions are pinned in `pyproject.toml` and `uv.lock`.
 
-The principal libraries include Pandas, NumPy, Matplotlib, Seaborn, Scikit-learn, SciPy, and OpenPyXL.
+## 3. Set Up
 
-## 3. Download the Repository
-
-Clone the repository using Git:
+Clone the repository:
 
 ```bash
-git clone https://github.com/Edehigh/Data-Assignment.git
+git clone https://github.com/edehigh/Hospital-Readmission-Data-Preprocessing-.git
 ```
-
-Navigate to the project directory:
 
 ```bash
-cd Data-Assignment
+cd Hospital-Readmission-Data-Preprocessing-
 ```
 
-## 4. Set Up the Python Environment
+Create the virtual environment (`.venv/`) and install the locked dependencies:
 
-Create a virtual environment:
-
-```powershell
-python -m venv .venv
+```bash
+uv sync
 ```
 
-Activate the environment in Windows PowerShell:
+Start Jupyter from that environment:
 
-```powershell
-.\.venv\Scripts\Activate.ps1
+```bash
+uv run jupyter lab
 ```
 
-Install the required packages:
+In VS Code, select the `.venv` interpreter as the notebook kernel.
 
-```powershell
-python -m pip install -r requirements.txt
-```
+## 4. Input Data
 
-The dependencies are version-pinned in `requirements.txt` to support reproducibility.
+The notebooks read the raw extracts from `data/` using these exact filenames:
 
-## 5. Create the Required Directories
+| Filename | Source system | Description |
+|---|---|---|
+| `patients.csv` | Registration | Patient demographic information |
+| `admissions.csv` | Hospital information system | Hospital admission and encounter records |
+| `labs.csv` | Laboratory | Laboratory results (long format) |
+| `medications.json` | Pharmacy | Nested pharmacy records, one per admission |
+| `data_dictionary.md` | — | Field descriptions |
 
-From the project root, create the directories using PowerShell:
+Don't rename these files. The notebooks refer to them by name.
 
-```powershell
-New-Item -ItemType Directory -Force -Path data/raw, outputs, reports, reports/figures, figures
-```
+## 5. Run the Notebooks
 
-This command creates missing directories without deleting existing ones.
-
-The directory structure must be established before running the notebooks.
-
-## 6. Place the Raw Datasets
-
-Copy the original hospital datasets into the `data/raw/` directory.
-
-The following filenames are required:
-
-| Filename | Description |
-|---|---|
-| `admissions.csv` | Hospital admission and encounter records |
-| `patients.csv` | Patient demographic information |
-| `labs.csv` | Laboratory records |
-| `medications.json` | Medication information |
-| `data_dictionary.md` | Dataset field descriptions |
-
-Do not rename these files, as the notebooks may reference their filenames directly.
-
-**Important:** The raw CSV and JSON files are excluded from Git version control through `.gitignore`. They must be obtained separately and placed in the specified directory before executing the notebooks.
-
-## 7. Run the Jupyter Notebooks
-
-Open the project in Visual Studio Code or launch Jupyter Notebook.
-
-Select the Python interpreter associated with the `.venv` virtual environment.
-
-Run the notebooks in the following order:
+Run the notebooks in numerical order and execute every cell from top to bottom. Each stage reads the outputs of the previous one from `outputs/`. All paths are relative to `notebooks/`.
 
 ### Stage 1: Data Integration
 
 **Notebook:** `notebooks/01_data_integration.ipynb`
 
-Integrates the hospital data sources, performs schema matching, and documents integration conflicts.
+Profiles the four sources, matches schemas, repairs linking keys, brings labs and medications to one row per admission, and logs cross-source conflicts.
 
-Principal output:
-
-```text
-outputs/stage1_integrated.csv
-```
-
-Report:
-
-```text
-reports/stage1_integration_report.md
-```
+- Outputs: `outputs/stage1_integrated.csv`, `outputs/stage1_conflict_log.csv`, `outputs/stage1_schema_matching.csv`
+- Report: `reports/stage1_integration_report.md`
 
 ### Stage 2: Data Cleaning
 
 **Notebook:** `notebooks/02_data_cleaning.ipynb`
 
-Performs data quality assessment, missing-value handling, duplicate management, and other cleaning operations.
+Standardises labels, sentinel codes, dates and units. Also resolves duplicates, applies validation rules (including cohort eligibility, which removes 792 expired or hospice stays), diagnoses and treats missing data, and handles outliers.
 
-Principal output:
-
-```text
-outputs/stage2_clean.csv
-```
-
-Report:
-
-```text
-reports/stage2_cleaning_report.md
-```
+- Outputs: `outputs/stage2_clean.csv`, `outputs/labs_stage2_clean.csv`, `outputs/validation_rules.csv`, `outputs/missingness_report.csv`, `outputs/outlier_decisions.csv`, `outputs/outlier_summary_statistics.csv`
+- Figure: `reports/preprocessing/stage2_missingness_heatmap.png`
+- Report: `reports/stage2_cleaning_report.md`
 
 ### Stage 3: Data Transformation
 
 **Notebook:** `notebooks/03_data_transformation.ipynb`
 
-Performs feature engineering, encoding, numerical transformations, and related data preparation operations.
+Builds point-in-time features, analyses skewness and transformations, compares scalers, encodes categoricals (including the target-encoding leakage experiment), and normalises drug names, allergies and discharge notes.
 
-Principal output:
-
-```text
-outputs/stage3_transformed.csv
-```
-
-Report:
-
-```text
-reports/stage3_transformation_report.md
-```
+- Outputs: `outputs/stage3_transformed.csv`, `outputs/feature_dictionary.csv`, `outputs/transformation_decisions.csv`, `outputs/skewness_comparison.csv`, and other `outputs/stage3_*.csv` tables
+- Figures: `reports/preprocessing/stage3_*.png`
+- Report: `reports/stage3_transformation_report.md`
 
 ### Stage 4: Data Discretization
 
 **Notebook:** `notebooks/04_data_discretization.ipynb`
 
-Applies discretization methods and creates hierarchical representations for selected variables.
+Applies equal-width, equal-frequency, k-means and entropy-based binning, and builds concept hierarchies for diagnosis codes and age.
 
-Principal output:
-
-```text
-outputs/stage4_discretized.csv
-```
-
-Report:
-
-```text
-reports/stage4_discretization_report.md
-```
+- Outputs: `outputs/stage4_discretized.csv`, `outputs/stage4_binning_comparison.csv`, `outputs/stage4_diagnosis_hierarchy.csv`, `outputs/stage4_age_hierarchy.csv`
+- Report: `reports/stage4_discretization_report.md`
 
 ### Stage 5: Data Reduction
 
-**Notebook:** `notebooks/05_data_reduction.ipynb` *(confirm this filename matches the repository)*
+**Notebook:** the final section of `notebooks/04_data_discretization.ipynb`
 
-Uses **rule-based feature selection**, supported by statistical checks and domain knowledge, to retain one suitable representation of each variable. Stage 4 preserves alternative raw, transformed, binned, and hierarchical representations for comparison; Stage 5 removes unnecessary or problematic columns for the final dataset.
+Uses **rule-based feature selection**, supported by statistical checks and domain knowledge, to keep one suitable representation of each variable. Stage 4 keeps alternative raw, transformed, binned and hierarchical representations for comparison. Stage 5 removes unnecessary or problematic columns for the final dataset.
 
 The reduction decisions cover:
 
-- **Dates and quasi-identifiers:** remove dates already represented by derived features and high-cardinality postal codes.
-- **Redundant representations:** compare overlapping fields using agreement rates, correlations, and diagnosis/age hierarchies.
-- **Near-zero variance and audit fields:** remove selected low-information quality flags and check remaining features against a 98% dominant-value threshold.
+- **Dates and quasi-identifiers:** remove dates that derived features already represent, and high-cardinality postal codes.
+- **Redundant representations:** compare overlapping fields using agreement rates, correlations, and the diagnosis and age hierarchies.
+- **Near-zero variance and audit fields:** remove selected low-information quality flags, and check the remaining features against a 98% dominant-value threshold.
 - **Leakage risk:** remove supervised bins whose boundaries were fitted using the target across the complete dataset.
 - **Target representation:** replace `readmitted_clean` with the binary `readmitted_30d` target.
 
-`admission_id` and `patient_id_clean` remain in the dataset as record and patient identifiers, **not predictive features**. The original Stage 4 dataset is left unchanged, and each removed column is documented with its reason, evidence, and retained alternative where applicable.
+`admission_id` and `patient_id_clean` stay in the dataset as record and patient identifiers, **not as predictive features**. The Stage 4 dataset is left unchanged. Each removed column is documented with its reason, evidence, and retained alternative where there is one.
 
-**Principal output:**
+- Outputs: `outputs/stage5_reduced.csv`, `outputs/reduction_decisions.csv`
 
-```text
-outputs/stage5_reduced.csv
-```
+**Result:** 19,348 admission records and **82 columns**, down from 105 columns after discretization. The code checks that admission IDs remain unique, the row count is unchanged, and no remaining feature violates its near-zero-variance or high-correlation screening thresholds.
 
-**Decision log:**
+### Part 2: Exploratory Data Analysis
 
-```text
-outputs/reduction_decisions.csv
-```
+**Notebook:** `notebooks/05_eda_data_overview.ipynb`
 
-**Result:** 20,140 admission records and **82 columns**, down from 106 columns after discretization. The code checks that admission IDs remain unique, the row count is unchanged, and no remaining feature violates its near-zero-variance or high-correlation screening thresholds.
+Explores `outputs/stage5_reduced.csv` with statistics and visualisation only (no predictive models). It covers a data overview, univariate distributions, numeric correlations and categorical associations, readmission patterns and a high-risk segment, and a composite summary with finding cards and recommendations.
 
-**Execution order is important.** Each subsequent stage uses results produced by an earlier stage. Execute all cells in each notebook sequentially before proceeding to the next notebook.
+- Figures: `outputs/figures/task*.png` (copies used by the report are in `reports/eda/`)
+- Report: `reports/eda/hospital_readmissions_eda_report.pdf`
 
-## 8. Generated Outputs
+## 6. Dataset Sizes
 
-The project generates the following principal datasets:
+| Stage | Dataset | Rows | Columns |
+|---|---|---:|---:|
+| 1 Integration | `outputs/stage1_integrated.csv` | 20,140 | 48 |
+| 2 Cleaning (eligible cohort) | `outputs/stage2_clean.csv` | 19,348 | 48 |
+| 3 Transformation | `outputs/stage3_transformed.csv` | 19,348 | 96 |
+| 4 Discretization | `outputs/stage4_discretized.csv` | 19,348 | 105 |
+| 5 Reduction | `outputs/stage5_reduced.csv` | 19,348 | 82 |
 
-| Stage | Generated dataset |
-|---|---|
-| Integration | `outputs/stage1_integrated.csv` |
-| Cleaning | `outputs/stage2_clean.csv` |
-| Transformation | `outputs/stage3_transformed.csv` |
-| Discretization | `outputs/stage4_discretized.csv` |
-| Reduction | `outputs/stage5_reduced.csv` |
+`reports/change_log.md` records the review fixes behind these figures.
 
-Additional files in `outputs/` include missingness reports, audit records, validation rules, feature dictionaries, transformation decisions, encoding summaries, and discretization comparisons, and the Stage 5 feature-removal decision log (`reduction_decisions.csv`).
+## 7. Reports
 
-Stage-specific Markdown reports are stored in `reports/`.
+- **Part 1:** `reports/preprocessing/main.tex` (compiled to `main.pdf`). The figures sit next to the `.tex` file. To rebuild:
 
-Generated visualizations are stored in `reports/figures/`. The project also contains a top-level `figures/` directory.
+  ```bash
+  cd reports/preprocessing && latexmk -pdf main.tex
+  ```
 
-## 9. Git Version Control
+- **Part 2:** `reports/eda/hospital_readmissions_eda_report.tex` (compiled to the `.pdf` beside it).
 
-The `.gitignore` file excludes the virtual environment, Python cache files, notebook checkpoints, raw CSV/JSON datasets, and most generated CSV files.
+## 8. Git Version Control
 
-Selected summary CSV files are permitted in Git, including:
+`.gitignore` excludes the virtual environment, Python caches, notebook checkpoints and most generated CSV files (`outputs/*.csv`). These summary tables are allowed into Git:
 
 - `feature_dictionary.csv`
 - `transformation_decisions.csv`
 - `skewness_comparison.csv`
 - `stage3_onehot_encoding_summary.csv`
 
-The original datasets should not be committed to the repository. The Stage 5 CSV outputs are generated locally; under the existing `.gitignore` pattern (`outputs/*.csv`), they are not committed by default. Review any files before publishing to ensure they contain no sensitive patient-level information.
+Other stage outputs, including `stage5_reduced.csv`, are generated locally and aren't committed by default.
 
-## 10. Reproducing the Preprocessing Pipeline
+## 9. Reproducing the Pipeline
 
-To reproduce the project results:
+1. Clone the repository and run `uv sync`.
+2. Check that the five input files are in `data/`.
+3. Run notebooks `01` to `04` in order to regenerate the Stage 1–5 outputs.
+4. Run notebook `05` to regenerate the EDA figures.
+5. Optionally rebuild the PDF reports with `latexmk`.
 
-1. Clone the repository.
-2. Create and activate the Python virtual environment.
-3. Install the packages from `requirements.txt`.
-4. Create the required project directories.
-5. Place the original datasets in `data/raw/`.
-6. Open the project in Jupyter Notebook or Visual Studio Code.
-7. Execute the five preprocessing notebooks in numerical order.
-8. Examine the generated datasets in `outputs/`, the reports in `reports/`, and the visualizations in `reports/figures/`.
+The final analysis dataset is `outputs/stage5_reduced.csv` (**19,348 rows × 82 columns**).
 
-The resulting files document the preprocessing operations and provide the final processed hospital readmission dataset in `outputs/stage5_reduced.csv` (**20,140 rows × 82 columns**).
+## Data Privacy
 
-
-## Data Privacy and Availability
-
-The original hospital datasets are not included in this GitHub repository as a precaution to protect data privacy and prevent the unintended distribution of potentially sensitive healthcare information.
-
-The raw datasets are excluded from version control through the `.gitignore` configuration. Users wishing to reproduce the preprocessing pipeline must obtain the datasets from an authorized source and place them in the `data/raw/` directory using the filenames specified above.
-
-The repository provides the preprocessing notebooks, documentation, and selected summary outputs to demonstrate the methodology without distributing the original datasets. Generated patient-level outputs should also be reviewed before sharing or committing.
+All patients in this dataset are synthetic (see Appendix A of `instructions/assignment1.pdf`). The raw extracts are currently stored in `data/`. Before publishing this repository, or any generated patient-level output, check that sharing it is permitted.
