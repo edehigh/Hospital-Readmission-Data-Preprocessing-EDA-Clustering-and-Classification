@@ -2,8 +2,8 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
+      <module fileurl="file://$PROJECT_DIR$/.idea/Hospital-Readmission-Data-Preprocessing-EDA-Clustering-and-Classification.iml" filepath="$PROJECT_DIR$/.idea/Hospital-Readmission-Data-Preprocessing-EDA-Clustering-and-Classification.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/data-assignment.iml" filepath="$PROJECT_DIR$/.idea/data-assignment.iml" />
-      <module fileurl="file://$PROJECT_DIR$/.idea/data-assignment@1.iml" filepath="$PROJECT_DIR$/.idea/data-assignment@1.iml" />
     </modules>
   </component>
 </project>
