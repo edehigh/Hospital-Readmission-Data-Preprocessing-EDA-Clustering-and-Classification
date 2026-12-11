@@ -2,9 +2,9 @@ variable,transformation,skewness_before,skewness_after,reason
 mean_glucose,Log1p,0.8795981050315155,-0.0285769039066596,Log1p reduces moderate right skewness.
 bmi,No transformation,0.0928927719374456,0.0928927719374456,Already approximately symmetric; no transformation needed.
 prior_admission_count,Cube root,2.2112015491367747,0.4947519082739899,Cube root reduces skewness while preserving zeros.
-days_since_last_discharge,Cube root,1.3923477761643483,0.3284473424304354,Cube root reduces right skewness; structural missingness is preserved.
-medications_per_day,Log1p,1.9448719574920592,0.6455813011564792,Log1p compresses high medication rates.
-procedures_per_day,Cube root,3.102430286098525,-0.0904505591229785,Cube root reduces strong right skewness and accommodates zeros.
+days_since_last_discharge,Cube root,1.3923477761643483,0.3284473424304341,Cube root reduces right skewness; structural missingness is preserved.
+medications_per_day,Log1p,1.9448719574920592,0.645581301156479,Log1p compresses high medication rates.
+procedures_per_day,Cube root,3.102430286098525,-0.0904505591229788,Cube root reduces strong right skewness and accommodates zeros.
 num_lab_procedures_imputed,Log1p,13.337390761924407,1.0675475135861,Log1p reduces extreme right skewness.
 time_in_hospital_clean,Log1p,2.1371894868080736,0.2553250823710944,Log1p reduces skewness in hospital stay duration.
 Eight numerical features,"Min-max, z-score and robust scaling compared",,,"Compared feature contributions to Euclidean distances using 2,000 randomly selected row pairs. Z-score scaling produced the most balanced contributions and is the default; robust scaling is used for features whose max |z| exceeds 6, and 0-1 features are left unscaled (see stage3_scaler_choices.csv). Scaled columns were not added to the final dataset."

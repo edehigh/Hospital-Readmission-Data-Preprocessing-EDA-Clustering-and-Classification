@@ -1,0 +1,83 @@
+Feature,Data Type,Non-Missing Count,Missing Count,Missing (%),Unique Values,Role,Analytical Type
+admission_id,int64,19348,0,0.0,19348,Identifier,Identifier
+patient_id_clean,str,19348,0,0.0,11060,Identifier,Identifier
+age_clean,float64,19348,0,0.0,83,Candidate Predictor,Numerical
+gender_clean,str,19347,1,0.01,2,Candidate Predictor,Nominal Categorical
+race_clean,str,18664,684,3.54,5,Candidate Predictor,Nominal Categorical
+weight_kg_analysis,float64,15478,3870,20.0,1605,Candidate Predictor,Numerical
+height_cm_clean,float64,18596,752,3.89,608,Candidate Predictor,Numerical
+admission_type_id,float64,16854,2494,12.89,4,Candidate Predictor,Nominal Categorical
+discharge_disposition_id,float64,17899,1449,7.49,7,Candidate Predictor,Nominal Categorical
+admission_source_id,float64,18018,1330,6.87,7,Candidate Predictor,Nominal Categorical
+ward_code_clean,float64,18589,759,3.92,14,Candidate Predictor,Nominal Categorical
+payer_code_clean,str,12985,6363,32.89,8,Candidate Predictor,Nominal Categorical
+medical_specialty_imputed,str,19348,0,0.0,14,Candidate Predictor,Nominal Categorical
+time_in_hospital_clean,float64,19348,0,0.0,30,Candidate Predictor,Numerical
+num_lab_procedures_imputed,float64,19348,0,0.0,221,Candidate Predictor,Numerical
+num_procedures_clean,float64,18765,583,3.01,7,Candidate Predictor,Numerical
+num_medications_analysis,float64,17754,1594,8.24,24,Candidate Predictor,Numerical
+number_outpatient,int64,19348,0,0.0,8,Candidate Predictor,Numerical
+number_emergency,float64,18755,593,3.06,7,Candidate Predictor,Numerical
+number_inpatient,int64,19348,0,0.0,9,Candidate Predictor,Numerical
+diag_2_clean,str,18817,531,2.74,271,Candidate Predictor,Nominal Categorical
+diag_3_clean,str,17986,1362,7.04,271,Candidate Predictor,Nominal Categorical
+number_diagnoses,int64,19348,0,0.0,16,Candidate Predictor,Numerical
+A1C_result_clean,str,4458,14890,76.96,3,Candidate Predictor,Ordinal Categorical
+lab_record_count_clean,int64,19348,0,0.0,19,Candidate Predictor,Numerical
+lab_count_bun_clean,int64,19348,0,0.0,4,Candidate Predictor,Numerical
+lab_count_creatinine_clean,int64,19348,0,0.0,4,Candidate Predictor,Numerical
+lab_count_glucose_clean,int64,19348,0,0.0,4,Candidate Predictor,Numerical
+lab_count_hba1c_clean,int64,19348,0,0.0,2,Candidate Predictor,Numerical
+lab_count_hemoglobin_clean,int64,19348,0,0.0,4,Candidate Predictor,Numerical
+lab_count_potassium_clean,int64,19348,0,0.0,4,Candidate Predictor,Numerical
+lab_count_sodium_clean,int64,19348,0,0.0,4,Candidate Predictor,Numerical
+lab_count_wbc_clean,int64,19348,0,0.0,4,Candidate Predictor,Numerical
+mean_glucose,float64,15475,3873,20.02,2395,Candidate Predictor,Numerical
+abnormal_lab_fraction,float64,19005,343,1.77,66,Candidate Predictor,Numerical
+bmi,float64,14921,4427,22.88,8473,Candidate Predictor,Numerical
+prior_admission_count,float64,19348,0,0.0,11,Candidate Predictor,Numerical
+days_since_last_discharge,float64,8179,11169,57.73,896,Candidate Predictor,Numerical
+unique_diagnosis_count,int64,19348,0,0.0,3,Candidate Predictor,Numerical
+diabetes_diagnosis_flag,int64,19348,0,0.0,2,Candidate Predictor,Binary Categorical
+medications_per_day,float64,17754,1594,8.24,288,Candidate Predictor,Numerical
+procedures_per_day,float64,18765,583,3.01,97,Candidate Predictor,Numerical
+total_prescriptions,float64,18624,724,3.74,29,Candidate Predictor,Numerical
+unresolved_prescriptions,float64,18624,724,3.74,4,Candidate Predictor,Numerical
+drug_count_ace_inhibitor,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_analgesic,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_antibiotic,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_anticoagulant,float64,18624,724,3.74,4,Candidate Predictor,Numerical
+drug_count_antiemetic,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_antiplatelet,float64,18624,724,3.74,5,Candidate Predictor,Numerical
+drug_count_arb,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_beta_blocker,float64,18624,724,3.74,5,Candidate Predictor,Numerical
+drug_count_biguanide,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_bronchodilator,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_calcium_channel_blocker,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_corticosteroid,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_dpp4_inhibitor,float64,18624,724,3.74,4,Candidate Predictor,Numerical
+drug_count_electrolyte_supplement,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_loop_diuretic,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_neuropathic_pain_agent,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_potassium_sparing_diuretic,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_proton_pump_inhibitor,float64,18624,724,3.74,5,Candidate Predictor,Numerical
+drug_count_sglt2_inhibitor,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_statin,float64,18624,724,3.74,5,Candidate Predictor,Numerical
+drug_count_sulfonylurea,float64,18624,724,3.74,5,Candidate Predictor,Numerical
+drug_count_thiazide_diuretic,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_thiazolidinedione,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+drug_count_thyroid_hormone,float64,18624,724,3.74,3,Candidate Predictor,Numerical
+medication_record_available,int64,19348,0,0.0,2,Candidate Predictor,Binary Categorical
+allergy_count,float64,18624,724,3.74,4,Candidate Predictor,Numerical
+allergy_nkda_flag,float64,18624,724,3.74,2,Candidate Predictor,Binary Categorical
+allergy_missing_flag,float64,18624,724,3.74,2,Candidate Predictor,Binary Categorical
+allergy_codeine,float64,18624,724,3.74,2,Candidate Predictor,Binary Categorical
+allergy_iodine_contrast,float64,18624,724,3.74,2,Candidate Predictor,Binary Categorical
+allergy_latex,float64,18624,724,3.74,2,Candidate Predictor,Binary Categorical
+allergy_nsaids,float64,18624,724,3.74,2,Candidate Predictor,Binary Categorical
+allergy_penicillin,float64,18624,724,3.74,2,Candidate Predictor,Binary Categorical
+allergy_shellfish,float64,18624,724,3.74,2,Candidate Predictor,Binary Categorical
+allergy_sulfa,float64,18624,724,3.74,2,Candidate Predictor,Binary Categorical
+diag_1_adaptive,str,19345,3,0.02,187,Candidate Predictor,Nominal Categorical
+age_detailed_group,str,19348,0,0.0,7,Candidate Predictor,Ordinal Categorical
+readmitted_30d,int64,19348,0,0.0,2,Target,Binary Target

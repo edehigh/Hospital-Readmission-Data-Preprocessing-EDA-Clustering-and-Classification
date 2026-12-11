@@ -1,13 +1,18 @@
-# Python virtual environment
+# Python virtual environments
 .venv/
 venv/
 
 # Python cache files
 __pycache__/
 *.pyc
+*.pyo
 
 # Jupyter Notebook checkpoints
 .ipynb_checkpoints/
+
+# IDE configuration
+.idea/
+.vscode/
 
 # Environment variables and secrets
 .env
@@ -21,6 +26,11 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
+# Raw datasets
+/data/raw/
+/data/*.csv
+/data/*.json
+
 # Generated patient-level datasets
 outputs/*.csv
 
@@ -29,6 +39,24 @@ outputs/*.csv
 !outputs/transformation_decisions.csv
 !outputs/skewness_comparison.csv
 !outputs/stage3_onehot_encoding_summary.csv
+!outputs/model_feature_inventory.csv
 
-# Temporary Git file listing
+# Saved model artifacts
+/models/
+*.joblib
+
+# LaTeX auxiliary files
+*.aux
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+
+# Local backup files and directories
+/git_pull_backup/
 untracked_files.txt
