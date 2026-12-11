@@ -1,0 +1,31 @@
+model,feature,value,measure
+Logistic regression,numeric__age_clean,0.4450636719820425,standardised coefficient
+Logistic regression,numeric__number_inpatient,0.4432715823683085,standardised coefficient
+Logistic regression,numeric__time_in_hospital_clean,0.330396397364812,standardised coefficient
+Logistic regression,binary__medication_record_available,-0.23896592138795839,standardised coefficient
+Logistic regression,categorical__A1C_result_clean_>8,0.19511009982781916,standardised coefficient
+Logistic regression,categorical__discharge_disposition_id_1.0,-0.16526068815293327,standardised coefficient
+Logistic regression,categorical__ward_code_clean_1.0,-0.15551368449767022,standardised coefficient
+Logistic regression,categorical__diag_1_adaptive_Code: 791.1,-0.14476365465632982,standardised coefficient
+Logistic regression,numeric__abnormal_lab_fraction,0.1258636555429816,standardised coefficient
+Logistic regression,categorical__ward_code_clean_6.0,-0.12023729215920038,standardised coefficient
+Logistic regression,numeric__number_emergency,0.113257607306782,standardised coefficient
+Logistic regression,categorical__admission_source_id_1.0,-0.10830923201601027,standardised coefficient
+Logistic regression,numeric__bmi,0.10829261888294717,standardised coefficient
+Logistic regression,categorical__admission_type_id_1.0,0.10206899723615544,standardised coefficient
+Logistic regression,numeric__number_outpatient,0.09855686237510816,standardised coefficient
+Random forest,age_clean,0.044826340660057924,permutation importance (drop in test AP)
+Random forest,number_inpatient,0.03874486264345383,permutation importance (drop in test AP)
+Random forest,prior_admission_count,0.01395127290354719,permutation importance (drop in test AP)
+Random forest,time_in_hospital_clean,0.010056457489573973,permutation importance (drop in test AP)
+Random forest,abnormal_lab_fraction,0.007208069195430799,permutation importance (drop in test AP)
+Random forest,number_diagnoses,0.0036439953833848904,permutation importance (drop in test AP)
+Random forest,days_since_last_discharge,0.0031430042018258386,permutation importance (drop in test AP)
+Random forest,number_emergency,0.0024096963696873474,permutation importance (drop in test AP)
+Random forest,total_prescriptions,0.002372727272408648,permutation importance (drop in test AP)
+Random forest,num_medications_analysis,0.0018411252409197055,permutation importance (drop in test AP)
+Random forest,number_outpatient,0.0015445883159187989,permutation importance (drop in test AP)
+Random forest,diag_1_adaptive,0.0007114952872583624,permutation importance (drop in test AP)
+Random forest,lab_count_wbc_clean,0.0006329942547596057,permutation importance (drop in test AP)
+Random forest,discharge_disposition_id,0.0006047336852735396,permutation importance (drop in test AP)
+Random forest,drug_count_beta_blocker,0.0005818054839531128,permutation importance (drop in test AP)

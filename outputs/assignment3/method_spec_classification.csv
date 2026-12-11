@@ -1,0 +1,8 @@
+,Logistic regression,Random forest
+Algorithm and library version,"LogisticRegression (liblinear), scikit-learn 1.9.1","RandomForestClassifier, scikit-learn 1.9.1"
+Input features,"74 (51 numeric, 12 binary, 11 categorical) -> 728 model columns","74 (51 numeric, 12 binary, 11 categorical)"
+Preprocessing in pipeline,"median impute + missing indicators, standardise; binary mode impute; one-hot (missing as category, <20 pooled)",median impute + missing indicators; binary mode impute; ordinal-encode categoricals (missing/unseen coded)
+Hyperparameters searched -> chosen,"C 1e-4..1e2 (7), L1/L2, class_weight None/balanced (28 x 5-fold) -> C=0.1, L1, class_weight=None","trees {200,500}, depth {None,8,12,20}, min leaf {1,5,10,25}, max_features {sqrt,0.2,0.4}, class_weight {None,balanced_subsample}; 30 random draws x 5-fold -> n_estimators=500, min_samples_leaf=25, max_features=0.2, max_depth=None, class_weight=None"
+Imbalance handling and threshold,"class_weight=None; threshold = OOF F1-optimal, 0.199 in saved model, mean 0.201 over 10 runs","class_weight=None; threshold = OOF F1-optimal, 0.186 in saved model, mean 0.188 over 10 runs"
+Training time and hardware,"1.33 s per fit; search 31 s; Darwin 27.2.0 (arm64), 10/10 cores, 16.0 GB","1.67 s per fit (all cores); search 3.6 min; Darwin 27.2.0 (arm64), 10/10 cores, 16.0 GB"
+Saved model file,models/assignment3/logistic_regression_pipeline.joblib,models/assignment3/random_forest_pipeline.joblib

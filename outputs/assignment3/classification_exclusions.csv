@@ -1,0 +1,6 @@
+feature,reason
+num_lab_procedures_imputed,Pre-split imputation (leakage risk)
+medical_specialty_imputed,Pre-split imputation (leakage risk)
+age_detailed_group,Binned duplicate of age_clean
+weight_kg_analysis,r = 0.86 with bmi; BMI already combines weight and height
+medications_per_day,"r = 0.88 with length of stay; it is medications / stay, and both parts are kept"

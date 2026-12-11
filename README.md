@@ -31,17 +31,23 @@ Hospital-Readmission-Data-Preprocessing-/
 │   ├── 05_eda_data_overview.ipynb     # Part 2 EDA
 │   ├── 06_model_data_preparation.ipynb
 │   ├── 07_clustering.ipynb
-│   └── 08_classification.ipynb
+│   ├── 08_classification.ipynb
+│   ├── 09_assignment3_data_split.ipynb     # Part 3 (Stages 9-11)
+│   ├── 10_assignment3_clustering.ipynb
+│   └── 11_assignment3_classification.ipynb
 │
 ├── outputs/                       # Generated datasets and decision tables
-│   └── figures/                   # EDA figures (task2_*.png … task5_*.png)
+│   ├── figures/                   # EDA figures (task2_*.png … task5_*.png)
+│   └── assignment3/               # Stage 9-11 summary tables used by the Part 3 report (tracked)
 │
 ├── models/                        # Generated fitted models and feature lists
+│   └── assignment3/               # Stage 10-11 pipelines (tracked)
 │
 ├── reports/
 │   ├── preprocessing/             # Part 1 report (main.tex / main.pdf) and its figures
 │   ├── eda/                       # Part 2 report (hospital_readmissions_eda_report.tex / .pdf)
-│   ├── figures/assignment3/       # Clustering and classification figures
+│   ├── figures/assignment3/       # Clustering and classification figures (Stages 7-8)
+│   ├── assignment3/               # Part 3 report (main.tex / main.pdf), figures/, tables/
 │   ├── stage1_integration_report.md
 │   ├── stage2_cleaning_report.md
 │   ├── stage3_transformation_report.md
@@ -215,6 +221,49 @@ The paired patient-level bootstrap (2,000 resamples) estimates an F1 improvement
 - Both saved pipelines contain fitted preprocessing and reproduce the original seed-42 predictions after reloading.
 - Part 3 figures: `reports/figures/assignment3/`.
 
+### Part 3 (new implementation): Stages 9–11
+
+A self-contained implementation of `instructions/assignment3.pdf`. It starts again from `outputs/stage5_reduced.csv` and does not use anything from Stages 6–8.
+
+#### Stage 9: Data Split
+
+**Notebook:** `notebooks/09_assignment3_data_split.ipynb`
+
+Splits patients 80:20 with `GroupShuffleSplit` (seed 42): 15,504 training admissions (8,848 patients, 12.31% readmitted) and 3,844 test admissions (2,212 patients, 11.94%). No patient appears in both sets. Missing values are kept for in-pipeline handling.
+
+- Outputs: `outputs/stage9_train.csv`, `outputs/stage9_test.csv` (local), `outputs/assignment3/split_summary.csv`.
+
+#### Stage 10: Clustering (Task A)
+
+**Notebook:** `notebooks/10_assignment3_clustering.ipynb`
+
+Eight numeric features (max VIF 1.19), median imputation, z-scaling (robust scaling for `number_emergency`), all 15,504 training rows. K-means for k = 2–10 with a 10-seed stability check; DBSCAN over 18 (eps, min_samples) settings with a ±20% eps sensitivity check. Profiles are back-transformed, and readmission rates have Wilson and patient-bootstrap 95% CIs.
+
+| Method | Settings | Clusters | Noise (%) | Silhouette | Davies–Bouldin |
+|---|---|---:|---:|---:|---:|
+| K-means | k=4, n_init=10 | 4 | 0.0 | 0.127 | 2.024 |
+| DBSCAN | eps=1.4, min_samples=32 | 2 | 10.8 | 0.156 | 2.279 |
+
+K-means segments range from 5.4% to 19.9% readmitted. DBSCAN noise points have a 23.2% rate.
+
+#### Stage 11: Classification (Task B)
+
+**Notebook:** `notebooks/11_assignment3_classification.ipynb`
+
+Uses 74 features. `num_lab_procedures_imputed` and `medical_specialty_imputed` are excluded because they were imputed before the split; `age_detailed_group`, `weight_kg_analysis` and `medications_per_day` are excluded as redundant. Both models share the same patient-grouped 5-fold CV and are tuned on average precision. Each model's decision threshold is the out-of-fold F1 optimum on the training set. Each model is refitted 10 times (seeds 0–9) and scored on the test set.
+
+| Model | Precision | Recall | F1 | Accuracy |
+|---|---:|---:|---:|---:|
+| Majority baseline | 0.000 | 0.000 | 0.000 | 0.881 |
+| Simple rule (age ≥ 65 and ≥ 2 prior admissions) | 0.328 | 0.277 | 0.300 | 0.846 |
+| Logistic regression (L1, C=0.1) | 0.316 | 0.435 | 0.364 | 0.818 |
+| Random forest (500 trees, min leaf 25, max_features 0.2) | 0.295 | 0.462 | 0.358 | 0.802 |
+
+A paired patient-level bootstrap (2,000 resamples) gives ΔF1 (RF − LR) = −0.007, 95% CI [−0.028, 0.015], so there is no meaningful difference between the models.
+
+- Saved pipelines in `models/assignment3/`: `kmeans_pipeline.joblib`, `dbscan_pipeline.joblib`, `logistic_regression_pipeline.joblib`, `random_forest_pipeline.joblib`, plus `clustering_features.joblib` and `classification_metadata.joblib` (feature lists and thresholds). Each pipeline contains its preprocessing and is reload-checked in its notebook.
+- Report: `reports/assignment3/main.pdf`. Its tables are generated from `outputs/assignment3/*.csv` by `reports/assignment3/make_tables.py`.
+
 ## 6. Dataset Sizes
 
 | Stage | Dataset | Rows | Columns |
@@ -242,7 +291,12 @@ The training and test sets contain 8,848 and 2,212 unique patients, respectively
 
 - **Part 2:** `reports/eda/hospital_readmissions_eda_report.tex` (compiled to the `.pdf` beside it).
 
-- **Part 3:** Clustering and classification report (to be added), with figures in `reports/figures/assignment3/`.
+- **Part 3:** `reports/assignment3/main.tex` (compiled to `main.pdf`), with figures in `reports/assignment3/figures/`. To rebuild after re-running notebooks 10 and 11:
+
+  ```bash
+  python reports/assignment3/make_tables.py
+  cd reports/assignment3 && latexmk -pdf main.tex
+  ```
 
 ## 8. Git Version Control
 
@@ -253,7 +307,7 @@ The training and test sets contain 8,848 and 2,212 unique patients, respectively
 - `skewness_comparison.csv`
 - `stage3_onehot_encoding_summary.csv`
 
-Other stage outputs, including `stage5_reduced.csv`, are generated locally and aren't committed by default.
+Other stage outputs, including `stage5_reduced.csv`, are generated locally and aren't committed by default. The Part 3 summary tables in `outputs/assignment3/` and the fitted pipelines in `models/assignment3/` are committed, so the models can be shared (Task C1).
 
 Keep raw data, patient-level outputs and fitted model artifacts local unless distribution is permitted. Review `.gitignore` before committing. Load Joblib artifacts only from trusted sources.
 
@@ -266,7 +320,8 @@ Keep raw data, patient-level outputs and fitted model artifacts local unless dis
 5. Run notebook `06` to create the patient-level training and test datasets.
 6. Run notebook `07` to regenerate clustering results, figures and model artifacts.
 7. Run notebook `08` to regenerate classification results, figures and validated pipelines.
-8. Optionally rebuild the available PDF reports with `latexmk`.
+8. For the new Part 3 implementation, run notebooks `09`, `10` and `11` in order (notebook `11` takes about 7 minutes on 10 CPU cores).
+9. Optionally rebuild the available PDF reports with `latexmk`.
 
 The final analysis dataset is `outputs/stage5_reduced.csv` (**19,348 rows × 82 columns**).
 

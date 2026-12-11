@@ -1,0 +1,13 @@
+\begin{tabular}{@{}llrrrrrrrrl@{}}\toprule
+Cluster & Profile & \% & Age & Prior & LOS & Meds & Dx & Glucose & Abn.\ lab & Readmit \% [95\% CI]\\\midrule
+K-means 0 & Younger, low-utilisation & 33.5 & 56 & 0 & 3 & 11 & 5 & 120 & 0.15 & 5.4 [4.9, 6.1]\\
+K-means 1 & Recurrent admitters & 25.6 & 64 & 1 & 3 & 12 & 6 & 128 & 0.20 & 15.0 [13.9, 16.2]\\
+K-means 2 & Metabolic / abnormal labs & 23.0 & 66 & 0 & 4 & 12 & 6 & 191 & 0.50 & 13.4 [12.3, 14.5]\\
+K-means 3 & Long, intensive stays & 17.9 & 67 & 0 & 9 & 18 & 6 & 146 & 0.27 & 19.9 [18.5, 21.5]\\
+\addlinespace
+DBSCAN 0 & No prior admissions & 53.8 & 60 & 0 & 4 & 12 & 5 & 139 & 0.22 & 7.2 [6.7, 7.8]\\
+DBSCAN 1 & Previously admitted & 35.4 & 65 & 1 & 4 & 12 & 6 & 144 & 0.25 & 16.7 [15.7, 17.7]\\
+DBSCAN noise & Noise (atypical) & 10.8 & 67 & 1 & 5 & 15 & 7 & 160 & 0.38 & 23.2 [21.3, 25.3]\\
+\addlinespace
+All & Training set & 100 & 62 & 0 & 4 & 12 & 6 & 142 & 0.25 & 12.3\\
+\bottomrule\end{tabular}
