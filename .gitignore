@@ -41,7 +41,7 @@ outputs/*.csv
 !outputs/stage3_onehot_encoding_summary.csv
 !outputs/model_feature_inventory.csv
 
-# Saved model artifacts (the Part 3 Stage 9-11 pipelines are shared for Task C1)
+# Saved model artifacts (the Part 3 pipelines are shared for Task C1)
 /models/*
 *.joblib
 !/models/assignment3/
