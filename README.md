@@ -227,7 +227,7 @@ A self-contained implementation of `instructions/assignment3.pdf`. It starts aga
 
 #### Stage 9: Data Split
 
-**Notebook:** `notebooks/09_assignment3_data_split.ipynb`
+**Notebook:** `notebooks/06_data_split.ipynb`
 
 Splits patients 80:20 with `GroupShuffleSplit` (seed 42): 15,504 training admissions (8,848 patients, 12.31% readmitted) and 3,844 test admissions (2,212 patients, 11.94%). No patient appears in both sets. Missing values are kept for in-pipeline handling.
 
@@ -235,7 +235,7 @@ Splits patients 80:20 with `GroupShuffleSplit` (seed 42): 15,504 training admiss
 
 #### Stage 10: Clustering (Task A)
 
-**Notebook:** `notebooks/10_assignment3_clustering.ipynb`
+**Notebook:** `notebooks/07_clustering.ipynb`
 
 Eight numeric features (max VIF 1.19), median imputation, z-scaling (robust scaling for `number_emergency`), all 15,504 training rows. K-means for k = 2–10 with a 10-seed stability check; DBSCAN over 18 (eps, min_samples) settings with a ±20% eps sensitivity check. Profiles are back-transformed, and readmission rates have Wilson and patient-bootstrap 95% CIs.
 
@@ -248,7 +248,7 @@ K-means segments range from 5.4% to 19.9% readmitted. DBSCAN noise points have a
 
 #### Stage 11: Classification (Task B)
 
-**Notebook:** `notebooks/11_assignment3_classification.ipynb`
+**Notebook:** `notebooks/08_classification.ipynb`
 
 Uses 74 features. `num_lab_procedures_imputed` and `medical_specialty_imputed` are excluded because they were imputed before the split; `age_detailed_group`, `weight_kg_analysis` and `medications_per_day` are excluded as redundant. Both models share the same patient-grouped 5-fold CV and are tuned on average precision. Each model's decision threshold is the out-of-fold F1 optimum on the training set. Each model is refitted 10 times (seeds 0–9) and scored on the test set.
 
