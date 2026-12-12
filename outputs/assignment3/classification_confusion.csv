@@ -1,0 +1,3 @@
+model,tn,fp,fn,tp
+Logistic regression,2946.4,438.6,259.4,199.6
+Random forest,2870.8,514.2,247.1,211.9

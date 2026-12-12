@@ -1,0 +1,6 @@
+,value
+Inertia CV (%),0.0547
+Silhouette range,0.0074
+Mean pairwise ARI,0.7368
+Min pairwise ARI,0.4647
+Runs matching final (ARI > 0.95),3.0

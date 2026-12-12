@@ -1,0 +1,145 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage{graphicx,booktabs,tabularx,array}
+\usepackage{float,placeins}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!45!black}
+\setlist[itemize]{leftmargin=*,itemsep=1pt,topsep=2pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\textfloatsep}{8pt}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{Hospital Readmissions: Clustering and Classification}\fancyhead[R]{Part 3}\fancyfoot[C]{\thepage}
+\graphicspath{{figures/}}
+\title{\vspace{-1.2cm}\textbf{Patient Segments and 30-Day Readmission Risk}\\[4pt]\large Part 3: Clustering and Classification on the Prepared Data}
+\author{TME6014 - Data Analytics Assignment 3\\[4pt]
+Akinbobola Akin (3784664) \quad Edehi Andrew Igue (3778767)}
+\date{December 2026}
+\begin{document}
+\maketitle\vspace{-0.6cm}
+
+%==============================================================
+\section{Summary}
+%==============================================================
+We built two patient-segmentation models and two readmission classifiers on the prepared Part~1 data (19,348 admissions, 12.23\% readmitted within 30 days). The data were split by patient into training (80\%) and test (20\%) sets, so no patient appears in both.
+
+\begin{itemize}
+\item \textbf{Clustering (training set, 8 features).} K-means with $k=4$ (silhouette 0.127, Davies--Bouldin 2.02) finds four segments: younger low-utilisation, recurrent admitters, metabolic/abnormal labs, and long intensive stays. Their readmission rates are 5.4\%, 15.0\%, 13.4\% and 19.9\%. DBSCAN (eps $=1.4$, min\_samples $=32$) separates patients with and without a prior admission (16.7\% vs 7.2\% readmitted) and sets aside 10.8\% of admissions as noise. These atypical, high-burden admissions have the highest rate, 23.2\%. Silhouettes are low for both methods, so the segments are regions of a continuum rather than distinct groups.
+\item \textbf{Classification (74 features).} Every preprocessing step and the decision threshold are learned within patient-grouped cross-validation on the training set. Averaged over 10 runs on the test set, logistic regression reaches F1 0.364 (precision 0.316, recall 0.435) and the random forest F1 0.358 (0.295, 0.462). Both clearly beat a simple age-and-prior-admission rule (F1 0.300) and the majority baseline (accuracy 0.881, F1 0).
+\item \textbf{Comparison.} A paired patient-level bootstrap finds no meaningful difference: $\Delta$F1 (RF$-$LR) $=-0.007$, 95\% CI $[-0.028, 0.015]$. We recommend logistic regression: it is as accurate, deterministic, faster and easier to explain.
+\end{itemize}
+
+%==============================================================
+\section{Data and feature sets}
+%==============================================================
+\textbf{Data and split.} The input is the Part~1 deliverable \texttt{stage5\_reduced.csv}: 19,348 admissions from 11,060 patients, 12.23\% readmitted within 30 days. 45.4\% of patients have more than one admission, so admissions are not independent. The data were split once, by patient, into 80\% training (15,504 admissions, 8,848 patients, 12.31\% readmitted) and 20\% test (3,844 admissions, 2,212 patients, 11.94\%) using \texttt{GroupShuffleSplit} (seed 42). No patient appears in both sets, and every standardised difference between the sets is below 0.1. Missing values were left in place: all imputation, encoding and scaling is learned inside model pipelines from training data only. Clustering uses the training set only; the test set is used once per classification run.
+
+\textbf{Clustering features (8).} Age, prior admissions, emergency visits, length of stay, number of medications, number of diagnoses, mean glucose (the key laboratory value) and the fraction of abnormal laboratory results. Together they cover demographics, utilisation history, the intensity of the index stay, comorbidity burden and metabolic control. Collinearity is low: the strongest Spearman correlation is 0.43 (glucose with abnormal labs) and every VIF is below 1.2. The target and every column derived from it are excluded.
+
+\textbf{Classification features (74).} All 79 non-identifier, non-target columns were candidates. Five were excluded:
+\begin{itemize}
+\item \texttt{num\_lab\_procedures\_imputed} and \texttt{medical\_specialty\_imputed}: Part~1 imputed them using all 20,140 admissions before any split, which leaks test information into training.
+\item \texttt{age\_detailed\_group}: a binned copy of age.
+\item \texttt{weight\_kg\_analysis} ($r=0.86$ with BMI) and \texttt{medications\_per\_day} ($r=0.88$ with length of stay): one member of each training-set pair with $|r|\ge 0.85$.
+\end{itemize}
+\texttt{days\_since\_last\_discharge} is kept: it is missing exactly when there is no prior admission, and a missing-value indicator preserves that information. Full lists are in Appendix~\ref{app:features}.
+
+%==============================================================
+\section{Clustering}
+%==============================================================
+\textbf{Preprocessing.} Median imputation (5,113 values in four features), then z-scoring. \texttt{number\_emergency} has max $|z|=8.86$ and uses robust (median/IQR) scaling instead, following the Part~1 rule (robust scaling when max $|z|>6$). Part~1 found z-scoring gave the most balanced distance contributions (largest single-feature share 12.8\%, against 29.0\% for min-max). All 15,504 training admissions were clustered.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{a2_kmeans_k_selection.png}
+\caption{K-means for $k=2$--10: inertia, silhouette, Davies--Bouldin and Calinski--Harabasz.}\label{fig:k}
+\end{figure}
+
+\textbf{K-means ($k=4$).} No metric gives a sharp answer (Figure~\ref{fig:k}). Silhouette is highest at $k=2$ (0.142) and every value is low (0.11--0.14), so the data form a continuum rather than well-separated groups. We chose $k=4$ on three criteria plus interpretability: Davies--Bouldin falls 13\% from $k=2$ to $k=4$ (2.33 to 2.02) and only 0.4\% more at $k=5$; the inertia curve flattens from $k\approx4$; and silhouette at $k=4$ (0.127) is within 0.015 of its maximum. The four centroids differ on distinct features, and the smallest cluster holds 17.9\% of admissions. \emph{Stability:} across 10 single-start runs (seeds 0--9), 7 reached the final partition (ARI 0.93--0.98 with it) and 3 reached a second local optimum (ARI $\approx0.48$, inertia 0.1\% higher, silhouette 0.120). Inertia varied by only 0.05\%. The final model uses 10 starts, which reliably picks the better solution.
+
+\textbf{DBSCAN (eps $=1.4$, min\_samples $=32$).} The k-distance curves for min\_samples $\in\{16,24,32\}$ rise smoothly, with geometric knees at 1.77--1.97. The 18-setting grid (eps 0.8--1.8) shows three regimes: eps $\le1.0$ leaves 49--95\% of points as noise; eps 1.2--1.6 gives a stable two-cluster structure; eps $\ge1.8$ merges everything into one cluster. A rule fixed before looking at results (at least 2 clusters, noise $\le15\%$, then highest silhouette) selected eps $=1.4$, min\_samples $=32$: two clusters (53.8\% and 35.4\%), 10.8\% noise, silhouette 0.156 excluding noise. \emph{Sensitivity:} at eps $-20\%$ (1.12) the same two clusters remain but noise jumps to 44.1\% (ARI 0.36 with the selected solution); at $+20\%$ (1.68) noise falls to 2.6\% (ARI 0.85). The two-group structure is robust; the share of points called ``atypical'' is not.
+
+\begin{table}[H]\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Clustering results on the training set (15,504 admissions). DBSCAN scores exclude noise.}\label{tab:clusres}
+\input{tables/clustering_results.tex}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.49\linewidth]{a4_pca_comparison.png}\hfill
+\includegraphics[width=0.49\linewidth]{a4_readmission_by_cluster.png}
+\caption{Left: training admissions on the first two principal components (39.3\% of variance), coloured by each solution (DBSCAN noise in grey). Right: 30-day readmission rate per cluster with 95\% Wilson CIs; dashed line = overall 12.3\%.}\label{fig:pca}
+\end{figure}
+
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{2.6pt}
+\caption{Cluster profiles: share, medians in original units (Prior = prior admissions, LOS = length of stay in days, Dx = diagnoses, glucose in mg/dL) and readmission rate with 95\% Wilson CI. The most common categories are the same in every cluster: female (52--59\%), age 50--64, admission type code 1 and discharge disposition code 1 (56--64\% each). The diabetes flag is the exception: 61\% in K-means cluster 2 against 46\% overall.}\label{tab:profiles}
+\input{tables/cluster_profiles.tex}
+\end{table}
+
+\textbf{Interpretation.} K-means finds four readable segments (Table~\ref{tab:profiles}): \emph{younger, low-utilisation} patients (5.4\% readmitted); \emph{recurrent admitters} (15.0\%); a \emph{metabolic} group with median glucose 191\,mg/dL and half of lab results abnormal (13.4\%); and \emph{long, intensive stays} with a 9-day median stay and 18 medications (19.9\%). DBSCAN essentially separates patients without and with a prior admission (7.2\% vs 16.7\%). Its noise points are the most extreme, high-burden profiles at the rim of the cloud (Figure~\ref{fig:pca}), and they have the highest rate of all, 23.2\%. The target was never used to fit either method, yet both produce segments whose readmission rates differ clearly, with non-overlapping intervals. Patient-level bootstrap CIs agree with the Wilson intervals to within 0.2 points. These are associations, not causal effects.
+
+%==============================================================
+\section{Classification}
+%==============================================================
+\textbf{Why classification.} The outcome is a known yes/no label for every past admission, and the goal is to score new admissions at discharge so that follow-up can be targeted. That is supervised binary classification, and a probability with a threshold matches how a flag would be used.
+
+\textbf{Metrics.} Average precision (AP, area under the precision--recall curve) is the tuning metric. It is threshold-free and built from minority-class precision and recall, so the 88\% easy negatives cannot inflate it (a random model scores 0.12). At the chosen threshold we report precision (share of flags that are correct), recall (share of readmissions caught) and their balance F1, the headline comparison metric. Accuracy alone misleads: the majority baseline is 88.1\% accurate yet catches no readmission.
+
+\textbf{Design.} Both models use the same 74 features, the same training set and the same five patient-grouped, stratified folds (\texttt{StratifiedGroupKFold}). Each decision threshold is the one that maximises F1 on out-of-fold training predictions, fixed before the test set is touched. For B4 each chosen configuration was refitted 10 times (seeds 0--9). The seed sets the model's randomness and reshuffles the folds used to re-derive the threshold. \emph{Logistic regression:} a grid of $C\in\{10^{-4},\dots,10^{2}\}$ (7 values) $\times$ L1/L2 $\times$ class weight none/balanced, i.e.\ 28 settings. \emph{Random forest:} 30 random draws from 192 combinations of trees $\{200,500\}$, maximum depth $\{\text{None},8,12,20\}$, minimum leaf size $\{1,5,10,25\}$, maximum features $\{\sqrt{p},0.2,0.4\}$ and class weight none/balanced\_subsample. Every value of every hyperparameter was sampled.
+
+\begin{table}[H]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\caption{Method specification for the four models. All four run on the same hardware; times are wall-clock.}\label{tab:spec}
+\input{tables/method_spec.tex}
+\end{table}
+
+\textbf{Tuning.} Moderate regularisation suits logistic regression: CV AP peaks at $C=0.01$--0.1 (best: L1, $C=0.1$, 0.348), and the top seven settings lie within 0.007 AP, well inside one fold SD (about 0.02). The forest's best setting has 500 trees, unlimited depth, a minimum leaf of 25 and 20\% of features per split (CV AP 0.333). Leaf size is what matters most: with single-admission leaves the forest memorises the training data (train AP up to 1.00) and validates worse. For both models class weighting did not improve AP, which depends only on the ranking. Imbalance is therefore handled by the threshold (about 0.20 for logistic regression, 0.19 for the forest, against the default 0.5).
+
+\begin{table}[H]\centering\small
+\caption{Test-set results (3,844 admissions, 459 readmitted). Models: mean $\pm$ SD over 10 runs. AP = average precision.}\label{tab:clsres}
+\input{tables/classification_results.tex}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{b4_confusion_pr.png}
+\caption{Mean confusion matrices over 10 runs, and test precision--recall curves (10-run average probability; dots = mean operating points, cross = simple rule).}\label{fig:pr}
+\end{figure}
+
+\textbf{Results.} Both models clearly beat both baselines (Table~\ref{tab:clsres}). Their F1 is about 0.06 above the rule's, and their AP is nearly double. Out of 459 readmissions, logistic regression catches 200 with 439 false alarms; the forest catches 212 with 514. Their precision--recall curves almost coincide (Figure~\ref{fig:pr}), so the different operating points come from the thresholds, not from better ranking. Both models rely mainly on age and previous inpatient admissions, followed by length of stay and the abnormal lab fraction (logistic regression coefficients; forest permutation importance). \textbf{Significance.} We resampled the 2,212 test patients 2,000 times, keeping each patient's admissions together, and scored both models on the same resamples. $\Delta$F1 (RF$-$LR) $=-0.007$, 95\% CI $[-0.028, 0.015]$; $\Delta$AP $=-0.011$, $[-0.028, 0.006]$. Both intervals contain zero, so the difference is not meaningful.
+
+%==============================================================
+\section{Discussion}
+%==============================================================
+\textbf{Recommendation.} For readmission flagging we recommend \textbf{logistic regression}. It is statistically indistinguishable from the random forest on F1, and slightly ahead on AP and ROC-AUC (0.736 vs 0.728). It is deterministic, fits in about a second, and its coefficients can be explained to clinicians. If catching more readmissions matters more than the extra false alarms, either model's threshold can be lowered along its PR curve. For segmentation, \textbf{K-means} is the more useful tool: every patient gets one of four balanced, interpretable segments with distinct readmission rates. DBSCAN is better used as an outlier screen, since its noise points are the highest-risk group.
+
+\textbf{Limitations.}
+\begin{itemize}
+\item Discrimination is modest (AP 0.33, ROC-AUC 0.74): at the F1-optimal threshold, about 2 in 3 flags are false alarms and about half of readmissions are missed.
+\item Some Part~1 decisions were made on the full dataset before the split: the choice of transformations and the support-based roll-up of diagnosis codes. Neither uses the target, and we removed the two columns that were imputed before the split, but a small optimistic bias cannot be ruled out.
+\item The simple rule came from a Part~2 EDA of the full data, which slightly favours it.
+\item There is one test set from one source, and no external or temporal validation.
+\item Clusters are weakly separated (silhouette $\le 0.16$), and DBSCAN's noise share depends strongly on eps.
+\item All findings are associations, not causal effects.
+\end{itemize}
+
+\textbf{Next steps.} Refit the Part~1 preprocessing inside the training split. Validate on a later time period. Check calibration and choose the threshold from the cost of a missed readmission against the cost of a follow-up call. Try gradient boosting and add cluster membership as a feature. Assess performance in subgroups (age, sex, payer) before any deployment.
+
+\newpage
+\appendix
+\section{Feature lists}\label{app:features}
+\raggedright
+\textbf{Clustering (8):} \input{tables/clustering_features.tex}
+
+\textbf{Classification (74).} Excluded: \texttt{admission\_id}, \texttt{patient\_id\_clean}, the target, and the five columns in Section~2.
+
+\input{tables/classification_features.tex}
+
+\section{Reproducibility}
+\raggedright
+Code: \texttt{notebooks/06\_\allowbreak{}data\_\allowbreak{}split.ipynb}, \texttt{07\_\allowbreak{}clustering.ipynb} and \texttt{08\_\allowbreak{}classification.ipynb}, run in order from the repository root's \texttt{notebooks/} folder. Saved pipelines (preprocessing and model together) are in \texttt{models/assignment3/}: \texttt{kmeans\_\allowbreak{}pipeline.joblib}, \texttt{dbscan\_\allowbreak{}pipeline.joblib}, \texttt{logistic\_\allowbreak{}regression\_\allowbreak{}pipeline.joblib}, \texttt{random\_\allowbreak{}forest\_\allowbreak{}pipeline.joblib}, plus \texttt{clustering\_\allowbreak{}features.joblib} and \texttt{classification\_\allowbreak{}metadata.joblib} (feature lists and decision thresholds). Every number in this report comes from the CSV files in \texttt{outputs/assignment3/}; the tables are generated from them by \texttt{reports/assignment3/make\_tables.py}.
+\end{document}

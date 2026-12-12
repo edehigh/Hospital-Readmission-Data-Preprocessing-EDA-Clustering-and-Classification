@@ -1,0 +1,4 @@
+Set,Admissions,Patients,Readmitted,Admissions (%),Readmission rate (%)
+Training,15504,8848,1908,80.13,12.31
+Test,3844,2212,459,19.87,11.94
+Total,19348,11060,2367,100.0,12.23
